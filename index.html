@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Board Cutting Optimizer</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#11694f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{font-family:Arial,sans-serif;color:#17212b;background:#f3f6f8}*{box-sizing:border-box}
+body{margin:0 auto;padding:14px;max-width:1120px}
+h1{font-size:24px;margin:3px 0}h2{font-size:18px;margin:0 0 12px}
+.sub,.muted{color:#5d6b78}.sub{line-height:1.4;margin:4px 0}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.unitbox{display:flex;align-items:center;gap:8px;font-size:13px;color:#586674}
+.unitbox select{padding:8px;border:1px solid #cbd5df;border-radius:7px;font-size:14px;background:#fff}
+.panel{background:#fff;border:1px solid #dce3e9;border-radius:12px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.field label{display:block;font-size:12px;color:#586674}
+.field input{width:100%;padding:10px;border:1px solid #cbd5df;border-radius:7px;margin-top:5px;font-size:16px}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;padding:10px 0}
+.check input{width:18px;height:18px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,.filebtn{border:0;border-radius:8px;padding:11px 14px;background:#126b55;color:white;font-weight:bold;cursor:pointer;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+.secondary{background:#e8eef2;color:#243746}.danger{background:#a9232c}.filebtn input{display:none}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px;border-bottom:1px solid #e5eaee;text-align:left}
+th{background:#f3f6f8}
+/* Input tables: fixed layout so every column fits the screen without sideways scrolling */
+.itable{table-layout:fixed;min-width:0}
+.itable th,.itable td{padding:5px 3px}
+.itable input,.itable select{width:100%;min-width:0;padding:7px 4px;border:1px solid #d3dce3;border-radius:6px;font-size:14px;background:#fff}
+.itable input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.itable input::-webkit-outer-spin-button,.itable input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#pieceTable th:nth-child(1){width:6%}#pieceTable th:nth-child(2){width:15%}#pieceTable th:nth-child(3){width:14%}#pieceTable th:nth-child(4){width:14%}#pieceTable th:nth-child(5){width:9%}#pieceTable th:nth-child(6){width:25%}#pieceTable th:nth-child(7){width:17%}
+#stockTable th:nth-child(1){width:8%}#stockTable th:nth-child(2){width:30%}#stockTable th:nth-child(3){width:30%}#stockTable th:nth-child(4){width:14%}#stockTable th:nth-child(5){width:18%}
+.act{white-space:nowrap;text-align:right}
+.rowbtn{padding:6px 0;font-size:13px;width:calc(50% - 2px);min-width:0}
+.rowbtn.ins{background:#e8eef2;color:#126b55}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#f0f4f6;padding:10px;border-radius:8px;font-size:12px}.stat b{display:block;font-size:21px;margin-top:4px}
+.ok{color:#13734f}.bad{color:#b4232d}
+.warn{background:#fff8e8;border:1px solid #ead39c;padding:10px;border-radius:8px;font-size:13px;line-height:1.4}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:0 0 12px}
+.board{border:1px solid #dce3e9;border-radius:10px;padding:10px;background:#fff}.board h3{font-size:15px;margin:0 0 8px}
+.kv{display:grid;grid-template-columns:1fr auto;border-top:1px solid #e3e9ee}.kv>div{padding:7px 4px;border-bottom:1px solid #e3e9ee}.kv>div:nth-child(2n){text-align:right;font-weight:700}.statshead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}.statshead button{width:auto;min-width:44px;padding:6px 12px}
+.zoomwrap{overflow:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.canvas{width:100%;height:auto;border:1px solid #9aa8b5;background:white}
+.small{font-size:12px}
+.redbox{background:#fff0f0;border:1px solid #efb8bb;color:#8d1720;padding:10px;border-radius:8px}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8f5ee;color:#126b48;font-size:12px;font-weight:bold}
+.notice{font-size:12px;color:#5d6b78;line-height:1.45}
+.editorgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.editorgrid label{display:block;font-size:12px;color:#586674}
+.editorgrid select,.editorgrid input{width:100%;padding:9px;border:1px solid #cbd5df;border-radius:7px;margin-top:5px;font-size:15px}
+.piece{cursor:pointer}.piece.selected rect{stroke:#d97706;stroke-width:4}
+.editstatus{padding:9px;border-radius:8px;background:#eef5fb;margin-top:10px;font-size:13px}
+.editstatus.error{background:#fff0f0;color:#9d1c27}.editstatus.good{background:#e8f5ee;color:#126b48}
+/* Floating Optimise button: rides at the bottom-left of the cutting list panel */
+.floatbar{position:sticky;bottom:12px;z-index:6;display:flex;margin-top:14px;pointer-events:none}
+.floatbar button{pointer-events:auto;padding:13px 22px;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+/* Floating arrangement arrows: ride at the top-right of the board panel */
+.floatnav{position:sticky;top:8px;z-index:6;display:flex;justify-content:flex-end;margin-bottom:8px;pointer-events:none}
+.navpill{pointer-events:auto;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #cbd5df;border-radius:30px;padding:4px 6px;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.navpill button{width:40px;height:34px;padding:0;border-radius:20px;font-size:16px}
+.navpill span{font-size:13px;font-weight:bold;min-width:50px;text-align:center}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 4px #f59e0b;background:#fff7e0}100%{box-shadow:0 0 0 0 transparent}}
+.legend span{display:inline-block;margin-right:12px;font-size:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px;border:1px solid #555}
+.legend i.edge{height:0;border:0;border-top:3px solid #d4142c;border-radius:0;vertical-align:3px}
+.topright{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.field select{width:100%;padding:10px;border:1px solid #cbd5df;border-radius:7px;margin-top:5px;font-size:15px;background:#fff}
+.itable input::placeholder{color:#b4bfc9}
+.sub3{font-size:14px;margin:14px 0 6px}
+[hidden]{display:none!important}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#17212b;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw;text-align:center}
+#pasteText{width:100%;font:13px monospace;padding:8px;border:1px solid #cbd5df;border-radius:7px}
+.printhead{display:none}
+.labels{display:flex;flex-wrap:wrap;gap:3mm}
+.label{width:64mm;height:40mm;border:1.5px dashed #333;border-radius:2mm;padding:2mm 3mm;display:flex;flex-direction:column;justify-content:space-between;background:#fff;break-inside:avoid;page-break-inside:avoid;color:#000}
+.label .lid{font-size:9mm;font-weight:bold;line-height:1;letter-spacing:.3mm}
+.label .ltype{font-size:4mm;font-weight:bold}
+.label .ldim{font-size:4.6mm}
+.label .ledge{font-size:3.8mm;font-weight:bold}
+.label .lmeta{font-size:3.2mm;color:#444}
+@media(max-width:650px){
+ .grid,.editorgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}
+ body{padding:10px}button,.filebtn{padding:10px 11px}
+ .itable th:nth-child(1),.itable td:nth-child(1){display:none}
+ #pieceTable th:nth-child(2){width:18%}#pieceTable th:nth-child(3){width:16%}#pieceTable th:nth-child(4){width:16%}#pieceTable th:nth-child(5){width:11%}#pieceTable th:nth-child(6){width:22%}#pieceTable th:nth-child(7){width:17%}
+ #stockTable th:nth-child(2){width:32%}#stockTable th:nth-child(3){width:32%}#stockTable th:nth-child(4){width:16%}#stockTable th:nth-child(5){width:20%}
+ .itable input,.itable select{font-size:12.5px;padding:7px 2px}
+}
+@media print{
+ .toast{display:none!important}
+ @page{margin:8mm}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{padding:0;background:#fff;max-width:none}
+ body>*:not(#results){display:none!important}
+ .noprint{display:none!important}
+ #results>*:not(.pr){display:none!important}
+ body.mode-labels #results>.pr{display:none!important}
+ body.mode-labels #results>.pl{display:block!important}
+ .panel{border:0;padding:0;margin:0 0 4mm}
+ .printhead{display:block;margin-bottom:4mm}
+ .printhead h2{font-size:16pt;margin:0 0 2mm}
+ .boards{grid-template-columns:repeat(2,1fr)}
+ .board{break-inside:avoid;page-break-inside:avoid}
+ tr{break-inside:avoid}
+ #labelsPanel{margin:0}
+ .labels{gap:0;width:192mm}
+ .label{width:64mm;height:39.5mm;border-radius:0}
+}
+
+/* ---- 0.8.0 layout B ---- */
+.iconbtn{position:fixed;top:10px;right:10px;z-index:31;width:44px;height:44px;padding:0;font-size:24px;line-height:1;border-radius:50%;background:#fff;color:#243746;border:1px solid #cbd5df;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.topbar{padding-right:54px}
+.jobfield{margin:6px 0 0;max-width:520px}
+.card{background:#fff;border:1px solid #dce3e9;border-radius:12px;margin:12px 0;overflow:hidden}
+.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:60px}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary::after{content:'';margin-left:auto;flex:none;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:13px solid #1f2a33;margin-right:6px;transition:transform .15s}
+.card:not([open])>summary::after{transform:rotate(90deg)}
+.card .num{flex:none;width:30px;height:30px;border-radius:50%;background:#126b55;color:#fff;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.card .ct{display:flex;flex-direction:column;min-width:0;flex:1}
+.card .ct b{font-size:17px}
+.card .sum{font-size:13px;color:#5d6b78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card[open]>summary .sum{display:none}
+.card .cbody{padding:0 14px 14px}
+.hint{background:#e8f5ee;color:#126b48;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:bold;margin:0 0 10px}
+.menu{background:#fff;border:2px solid #243746;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:12px}
+#menuScrim{position:fixed;top:0;right:0;bottom:0;left:0;z-index:15;background:rgba(15,25,35,.55);cursor:pointer}
+#menuScrim[hidden]{display:none}
+.menu .field{margin:10px 0}
+.menu .field select{width:100%}
+#quoteDlg{position:fixed;top:60px;left:10px;right:10px;margin-left:auto;max-width:520px;max-height:calc(100vh - 150px);overflow:auto;z-index:32}
+#quoteDlg textarea{width:100%;padding:10px;border:1px solid #cbd5df;border-radius:7px;margin-top:5px;font:15px Arial,sans-serif;resize:vertical}
+#quoteDlg .qrow{display:grid;grid-template-columns:1fr 96px 40px;gap:6px;margin:6px 0}
+#quoteDlg .qrow input{margin:0;min-width:0;padding:9px 8px;border:1px solid #cbd5df;border-radius:7px;font-size:15px}
+#quoteDlg .qrow button{padding:0;font-size:15px}
+#quoteDlg .chk{display:flex;align-items:center;gap:8px;margin:12px 0 4px;font-size:15px}
+#quoteDlg .chk input{width:auto;margin:0;transform:scale(1.3)}
+#quoteDlg details{margin-top:12px;border:1px solid #cbd5df;border-radius:8px;padding:8px 10px}
+#quoteDlg summary{cursor:pointer;font-weight:700}
+.menuhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.menuhead button{padding:6px 11px}
+#settingsMenu{position:fixed;top:60px;left:10px;right:10px;margin-left:auto;max-width:440px;max-height:calc(100vh - 150px);overflow:auto;z-index:30}
+.mh{font-size:12px;color:#5d6b78;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 6px}
+.mh:first-child{margin-top:0}
+.mi{display:flex;width:100%;margin:0 0 6px;text-align:left;align-items:center}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid #dce3e9;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.barin{max-width:1120px;margin:0 auto;display:flex;gap:10px}
+.barin #optimize{flex:1;font-size:16px;padding:13px}
+.exportwrap{position:relative;display:flex}
+#exportBtn{padding:13px 16px;font-size:16px}
+#exportMenu{position:absolute;right:0;bottom:calc(100% + 10px);width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 170px);overflow:auto;z-index:30}
+.floatnav{top:62px!important}
+@media screen{body{padding-bottom:100px}}
+@media print{.bar,.iconbtn,.menu,#menuScrim,#quoteDlg{display:none!important}}
+</style></head><body>
+<button class="iconbtn noprint" id="menuBtn" type="button" aria-label="Settings menu" aria-expanded="false" aria-controls="settingsMenu" title="Settings">&#8942;</button>
+<div class="topbar"><div><h1>Board Cutting Optimizer</h1><p class="sub">Plan your sheet cutting in three steps: stock sheets, cutting list, costing</p><p class="sub" id="grainNote" aria-live="polite"></p></div></div>
+<div class="field jobfield"><label for="jobName">Job name (optional)</label><input id="jobName" type="text" maxlength="80" placeholder="e.g. Kitchen cupboards – Smith" autocomplete="off"></div>
+<div id="welcome" class="panel noprint" hidden style="margin:12px 0"><b>Welcome</b><ol style="margin:8px 0 8px 18px;padding:0;font-size:14px;line-height:1.5"><li>Enter the sheets you have (size and quantity).</li><li>Add the pieces you need to cut, by typing, pasting or importing a file.</li><li>Tap <b>Optimise</b> to see the cutting layouts. Costing is optional.</li></ol><p class="small muted" style="margin:0 0 10px">Free during early release. Some advanced features may become part of a paid Pro version later. We'll tell you well in advance, and the core optimiser will stay available.</p>
+<div class="actions" style="margin:0"><button type="button" id="welcomeExample">Try an example job</button><button type="button" class="secondary" id="welcomeClose">Got it</button></div></div>
+<div id="menuScrim" class="noprint" hidden></div>
+<div id="settingsMenu" class="menu noprint" role="dialog" aria-label="Settings" hidden>
+<div class="menuhead"><b>Settings</b><button type="button" class="secondary" id="menuClose" aria-label="Close settings">&#10005;</button></div>
+<div class="field"><label for="unitSel">Units</label><select id="unitSel"><option value="mm">Millimetres (mm)</option><option value="in">Inches (in)</option></select></div>
+<div class="field"><label for="kerf">Saw kerf (<span class="u">mm</span>)</label><input id="kerf" class="dim" type="number" min="0" step="any" value="3" data-mm="3"></div>
+<div class="field"><label for="grainSel">Board grain</label><select id="grainSel"><option value="none">No grain – pieces may be rotated freely</option><option value="length">Grain along the sheet length – piece Length runs with the grain</option></select></div>
+<div class="field"><label for="prioSel">Optimisation priority</label><select id="prioSel"><option value="waste">Least waste (default)</option><option value="cuts">Fewest cuts</option><option value="offcut">Biggest single offcut</option></select></div>
+<p class="notice">All pieces are treated as one material. In grain mode the stock sheet Length is taken as the grain direction, every piece keeps its Length along it, and rotation is switched off (also in manual adjustment). Pieces that cannot fit without rotating are listed as unallocated.</p>
+<div class="field" style="margin:12px 0"><label style="display:flex;gap:12px;align-items:center;font-weight:600;color:#17212b;cursor:pointer"><input type="checkbox" id="enterSel" checked style="width:26px;height:26px;min-width:26px;flex:0 0 26px;margin:0;padding:0"><span style="flex:1">Enter key also stops on Type and Edging dropdowns</span></label><p class="small muted" style="margin:4px 0 0 38px">Ticked: Enter opens the list, then carries on after you choose. Unticked: Enter skips the dropdowns.</p></div>
+<div class="field"><label for="cur">Currency</label><select id="cur"></select></div>
+<div class="field" style="margin:0 0 10px"><label for="presetSel">Saved setups (stock sheets, kerf, currency, edging and sheet prices)</label><div class="actions" style="margin:4px 0 0"><select id="presetSel" style="flex:1;min-width:160px"></select><button type="button" class="secondary" id="presetLoad">Load</button><button type="button" class="secondary" id="presetSave">Save current as…</button><button type="button" class="danger" id="presetDel">Delete</button></div><p id="presetMsg" class="small muted" aria-live="polite" style="margin:6px 0 0"></p></div>
+<p class="small muted" id="aboutLine" style="margin:8px 0 0">Version 0.8.1 &middot; build 2026-11-29 q<br>Free during early release. Some advanced features may become part of a paid Pro version later; we'll tell you well in advance.</p>
+<div class="actions"><button type="button" class="secondary swapcols">&#8644; Swap Length / Width columns</button></div>
+</div>
+
+
+<div id="jobTextBox" class="panel" hidden style="margin:12px 0"><p id="jobTextHelp" class="notice" style="margin-top:0"></p><textarea id="jobText" rows="6" style="width:100%;font-family:monospace;font-size:12px" spellcheck="false" autocomplete="off"></textarea><div class="actions"><button id="jobTextGo" hidden>Load this job</button><button class="secondary" id="jobTextClose">Close</button></div></div>
+
+<div id="restoreBar" class="warn" hidden style="margin:12px 0">Unsaved work from <b id="restoreWhen"></b> was found in this browser. <span style="display:inline-flex;gap:8px;margin-left:8px"><button id="restoreYes" style="padding:7px 12px">Restore it</button><button id="restoreNo" class="secondary" style="padding:7px 12px">Start fresh</button></span></div>
+<details class="card" id="card1" open><summary><span class="num">1</span><span class="ct"><b>Stock sheets</b><span class="sum" id="sum1"></span></span></summary><div class="cbody">
+<p class="hint">Step 1: list the sheets you have.</p>
+<p class="notice">List each sheet size you have. Use Qty for how many of that size. Different sizes can be mixed. The optimiser prefers sheets higher in the list when results are equal. A new row appears automatically as you type; use ＋ to insert a blank row below any row.</p>
+<div class="tablewrap"><table class="itable" id="stockTable"><thead><tr><th>#</th><th data-col="len">Length (<span class="u">mm</span>)</th><th data-col="wid">Width (<span class="u">mm</span>)</th><th>Qty</th><th></th></tr></thead><tbody id="stockBody"></tbody></table></div></div></div></details>
+
+<details class="card" id="card2"><summary><span class="num">2</span><span class="ct"><b>Cutting list</b><span class="sum" id="sum2"></span></span></summary><div class="cbody">
+<p class="hint">Step 2: add your pieces &ndash; type them, paste them or import a file. Then tap Optimise.</p>
+<div class="actions" style="margin-top:0"><label class="filebtn">Import Excel / CSV<input id="fileInput" type="file" accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt"></label><button class="secondary" id="pasteBtn">Paste list</button><button class="secondary" id="loadJali">Load example job</button><button class="secondary" id="downloadCsv">Download as CSV</button><button class="secondary" id="downloadXlsxList">Download as Excel</button><button class="secondary" id="clearList">Clear list</button></div>
+<p class="notice">Columns: Length, Width, Qty (or Quantity), and optionally Type or Description (anything containing “door” or “drawer” is recognised) and Edging (e.g. “1 Long”, “2 Long + 1 Short”, “All round”). Doors and Drawer faces are automatically set to <b>All round</b> edging (you can still change it). <b>Long</b> = the Length side, <b>Short</b> = the Width side. Imported sizes are read in the unit selected above. .xlsx and .csv files import without an internet connection. If a file will not import, use Paste list (copy the rows in Excel, paste here).</p>
+<div class="bulkedge noprint" style="margin:10px 0;padding:10px;border:1px solid #d5dde6;border-radius:8px;background:#f7f9fb"><b style="font-size:13px">Set edging for many pieces at once</b><div class="actions" style="margin:8px 0 0;align-items:center"><select id="bulkEdge" aria-label="Edging to apply"></select><select id="bulkScope" aria-label="Which pieces"><option value="panels">Panels only (not doors / drawers)</option><option value="all">All pieces</option><option value="none">Only pieces with no edging yet</option></select><button type="button" class="secondary" id="bulkApply">Apply</button></div><p id="bulkMsg" class="small muted" aria-live="polite" style="margin:6px 0 0"></p></div>
+<div class="tablewrap"><table class="itable" id="pieceTable"><thead><tr><th>#</th><th>Type</th><th data-col="len">Length (<span class="u">mm</span>)</th><th data-col="wid">Width (<span class="u">mm</span>)</th><th>Qty</th><th>Edging</th><th></th></tr></thead><tbody id="rowsBody"></tbody></table></div>
+<div id="pasteBox" hidden style="margin-top:10px"><textarea id="pasteText" rows="6" placeholder="Paste rows copied from Excel (or CSV text) here. Include a heading row such as: Description, Length, Width, Qty, Edging"></textarea><div class="actions"><button id="pasteGo">Import pasted rows</button><button class="secondary" id="pasteCancel">Cancel</button></div></div>
+<p id="inputStatus" class="small muted" aria-live="polite"></p></div></details>
+
+<details class="card" id="card3"><summary><span class="num">3</span><span class="ct"><b>Costing</b><span class="sum" id="sum3"></span></span></summary><div class="cbody">
+<p class="hint">Step 3 (optional): enter prices to see costs below the layouts.</p>
+<div class="grid">
+<div class="field"><label for="edgePrice">Edging price</label><input id="edgePrice" type="number" min="0" step="any" placeholder="0.00"></div>
+<div class="field"><label for="edgePerUnit">Edging price is per</label><select id="edgePerUnit"><option value="m">metre</option><option value="ft">foot</option></select></div>
+<div class="field"><label for="edgeWaste">Edging waste allowance (%)</label><input id="edgeWaste" type="number" min="0" step="any" value="10"></div>
+<div class="field"><label for="cutPrice">Cutting charge (optional)</label><input id="cutPrice" type="number" min="0" step="any" placeholder="0.00"></div>
+<div class="field"><label for="cutPerUnit">Cutting charge is per</label><select id="cutPerUnit"><option value="m">metre of cut</option><option value="ft">foot of cut</option></select></div></div>
+<h3 class="sub3">Price per stock sheet (optional)</h3><div class="grid" id="sheetPrices"></div>
+<p class="notice">Edging length is worked out from each piece’s edging setting (Long = Length side, Short = Width side) plus the waste allowance. The cutting charge is worked out from the total length of all saw cuts on the sheets used (every cut in the numbered cutting sequence, measured across the part being cut). Costs appear below the cutting layouts and in the exports.</p></div></details>
+
+<div id="quoteDlg" class="menu noprint" role="dialog" aria-label="Quote or invoice" hidden>
+<div class="menuhead"><b>Quote / invoice</b><button type="button" class="secondary" id="quoteClose" aria-label="Close">&#10005;</button></div>
+<p class="small muted" style="margin:2px 0 6px">Built from your Costing (step 3). Prices below are what your customer sees.</p>
+<div class="field"><label for="qType">Document</label><select id="qType"><option value="quote">Quote</option><option value="invoice">Invoice</option></select></div>
+<div class="field"><label for="qNumber">Quote / invoice number (optional)</label><input id="qNumber" type="text" maxlength="30" autocomplete="off"></div>
+<div class="field"><label for="qCustomer">Customer name</label><input id="qCustomer" type="text" maxlength="80" autocomplete="off"></div>
+<div class="field"><label for="qContact">Customer phone, email or address (optional)</label><textarea id="qContact" rows="2" maxlength="250"></textarea></div>
+<div class="field"><label for="qValid">Quote valid for (days)</label><input id="qValid" type="number" min="0" step="1" value="14"></div>
+<div class="field"><label for="qMarkup">Markup on boards, cutting and edging (%)</label><input id="qMarkup" type="number" min="0" step="any" value="0"></div>
+<h3 class="sub3">Extra charges (optional)</h3><div id="qExtras"></div><button type="button" class="secondary" id="qAddExtra">&#65291; Add a charge (delivery, drilling…)</button>
+<label class="chk"><input type="checkbox" id="qVatOn"> Add VAT to the total</label>
+<div class="field"><label for="qVatRate">VAT rate (%)</label><input id="qVatRate" type="number" min="0" step="any" value="15"></div>
+<div class="field"><label for="qNotes">Notes / terms (optional)</label><textarea id="qNotes" rows="3" maxlength="600" placeholder="e.g. 50% deposit to start. Balance on collection."></textarea></div>
+<details id="bizBox"><summary>Your business details (saved on this phone)</summary>
+<div class="field"><label for="bName">Business name</label><input id="bName" type="text" maxlength="80" autocomplete="off"></div>
+<div class="field"><label for="bAddress">Address</label><textarea id="bAddress" rows="2" maxlength="250"></textarea></div>
+<div class="field"><label for="bPhone">Phone</label><input id="bPhone" type="text" maxlength="40" autocomplete="off"></div>
+<div class="field"><label for="bEmail">Email</label><input id="bEmail" type="text" maxlength="80" autocomplete="off"></div>
+<div class="field"><label for="bVat">VAT number (optional)</label><input id="bVat" type="text" maxlength="30" autocomplete="off"></div>
+<div class="field"><label for="bBank">Banking details (optional)</label><textarea id="bBank" rows="3" maxlength="300"></textarea></div></details>
+<div class="actions"><button type="button" id="quoteGo">Create PDF</button><button type="button" class="secondary" id="quoteCancel">Cancel</button></div>
+</div>
+
+<div class="bar noprint" id="bottomBar"><div class="barin"><button id="optimize">Optimise &#9660;</button><div class="exportwrap"><button class="secondary" id="exportBtn" type="button" aria-expanded="false" aria-controls="exportMenu">Export &#9652;</button>
+<div id="exportMenu" class="menu" hidden>
+<div class="mh">Job</div>
+<button type="button" class="secondary mi" id="saveProj">&#128190; Save job</button>
+<label class="filebtn secondary mi">Open job<input id="openProj" type="file" accept=".json,application/json"></label>
+<button type="button" class="secondary mi" id="copyJob" title="Copy the job as text, for phones where Save/Open do not work">Copy job text</button>
+<button type="button" class="secondary mi" id="pasteJob" title="Load a job from text you copied earlier">Paste job text</button>
+<button type="button" class="secondary mi" id="saveRecent" title="Keep this job inside the app (works even where downloads are blocked)">Save in this browser</button>
+<div class="mh">Recent jobs (kept in this browser)</div>
+<div id="recentJobs" class="small" style="padding:0 6px 6px"></div>
+<div class="mh">Layout (press Optimise first)</div>
+<button type="button" class="secondary mi" data-res="printReport">&#128196; Export PDF</button>
+<button type="button" class="secondary mi" id="quoteBtn">&#129534; Quote / invoice PDF&hellip;</button>
+<button type="button" class="secondary mi" data-res="printLabels2">&#127991; Labels PDF</button>
+<button type="button" class="secondary mi" data-res="exportXlsx">&#128202; Export Excel</button>
+<button type="button" class="secondary mi" data-res="exportCsv">Export parts CSV</button>
+<button type="button" class="secondary mi" data-res="copyParts">Copy for Excel</button>
+<button type="button" class="secondary mi" data-res="printReportDlg">Print page</button>
+</div></div></div></div>
+
+<div id="stale" class="warn" hidden>The list or settings changed since this layout was generated. Press Optimise to update it.</div>
+<div id="results"></div>
+
+<script>
+/* Some in-app viewers (phone file viewers) silently block confirm/prompt/alert, which made buttons such as
+   Clear list and Import look dead. A genuine Cancel takes a person well over 200 ms; an instant "false"/null means
+   the viewer blocked the dialog, so the action goes ahead instead (Undo / Save job remain the safety net). */
+(function(){
+ const nc=window.confirm.bind(window),np=window.prompt.bind(window);let warned=false;
+ const note=()=>{if(!warned){warned=true;try{toast('This viewer blocks pop-up questions, so actions now go ahead without asking. Use Undo, or Save job first, if you may need to go back.',8000)}catch(e){}}};
+ window.confirm=function(m){const t=performance.now();let r;try{r=nc(m)}catch(e){r=undefined}
+  if(r===true)return true;if(r===false&&performance.now()-t>200)return false;note();return true};
+ window.prompt=function(m,d){const t=performance.now();let r;try{r=np(m,d)}catch(e){r=undefined}
+  if(typeof r==='string')return r;if(r===null&&performance.now()-t>200)return null;note();return d||'My setup'};
+ window.alert=function(m){try{toast(String(m),9000)}catch(e){}};
+})();
+const TYPES={
+ door:{name:'Door',prefix:'D',tag:'Door',fill:'#cfe3fb',stroke:'#2b6cb0',text:'#173a63'},
+ drawer:{name:'Drawer face',prefix:'DF',tag:'DF',fill:'#fde5c4',stroke:'#c26a0a',text:'#6b3a05'},
+ panel:{name:'Panel',prefix:'P',fill:'#bce8d2',stroke:'#147a55',text:'#124b39'}
+};
+const EDGES=[['0,0','None'],['1,0','1 Long'],['0,1','1 Short'],['1,1','1 Long + 1 Short'],['2,2','All round'],['2,0','2 Long'],['0,2','2 Short'],['2,1','2 Long + 1 Short'],['1,2','1 Long + 2 Short']];
+const jaliRows=[[1868,400,2],[1600,400,4],[350,150,4],[543,150,4],[400,400,1],[1200,150,1],[300,400,2],[268,400,2],[1400,500,1],[1190,459,4],[2400,372,2],[231,500,2],[500,150,4],[414,150,4],[2700,400,1],[1550,400,1],[1340,300,1],[2700,500,2],[634,100,1],[634,500,1],[1850,150,1],[550,550,1],[909,250,1],[909,80,1],[468,80,2],[550,50,1],[500,50,1],[734,500,1],[1324,50,3],[925,250,2],[1850,300,1],[925,80,1]].map(r=>[...r,'panel','0,0']);
+const body=document.getElementById('rowsBody'),stockBody=document.getElementById('stockBody'),results=document.getElementById('results'),kerfEl=document.getElementById('kerf');
+let unit='mm',layoutState=null,selectedPieceId=null,undoStack=[],redoStack=[],optimizationOptions=[],optionIndex=0,optConfig=null;
+
+/* ---------- Date, job name, column order ---------- */
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(d=new Date()){return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`}
+function jobNameVal(){const el=document.getElementById('jobName');return el?el.value.trim():''}
+const CUT_NOTE='Cut sequence: each sheet has a numbered list of straight cuts (and numbered cut lines on the drawing). Follow the numbers in order; positions are measured from the edge of the part being cut, to the edge of the saw cut that keeps the piece at its full size. If you move pieces by hand and no straight-cut order exists for a sheet, the sheet says so.';
+let colsSwapped=false;
+function orderCells(tr,sel,swapped){
+ const a=tr.querySelector(sel[0]),b=tr.querySelector(sel[1]);if(!a||!b)return;
+ const ca=a.closest('td,th'),cb=b.closest('td,th');
+ const aFirst=!!(ca.compareDocumentPosition(cb)&Node.DOCUMENT_POSITION_FOLLOWING);
+ if(swapped&&aFirst)cb.parentNode.insertBefore(cb,ca);
+ else if(!swapped&&!aFirst)ca.parentNode.insertBefore(ca,cb)}
+function applyColOrder(root){
+ const rows=root?[root]:[...document.querySelectorAll('#stockTable tr,#pieceTable tr')];
+ rows.forEach(tr=>{if(tr.parentNode&&tr.parentNode.tagName==='THEAD')orderCells(tr,['[data-col=len]','[data-col=wid]'],colsSwapped);else orderCells(tr,['.len','.wid'],colsSwapped)})}
+function setColsSwapped(v){colsSwapped=!!v;applyColOrder();document.querySelectorAll('.swapcols').forEach(b=>b.setAttribute('aria-pressed',colsSwapped?'true':'false'))}
+document.querySelectorAll('.swapcols').forEach(b=>b.onclick=()=>{setColsSwapped(!colsSwapped);autosave()});
+document.getElementById('jobName').addEventListener('input',()=>{const v=jobNameVal();document.querySelectorAll('[data-jobdiv]').forEach(e=>{e.textContent=v;e.hidden=!v});document.querySelectorAll('[data-jobsfx]').forEach(e=>{e.textContent=v?' · '+v:''})});
+
+/* ---------- Units: everything is stored in mm; inputs show the chosen unit ---------- */
+const round2=x=>Math.round(x*100)/100;
+function toMM(v){return round2(Number(v)*(unit==='in'?25.4:1))}
+function fmt(mm){return unit==='in'?String(Math.round(mm/25.4*1000)/1000):String(Math.round(mm*10)/10)}
+function uLabel(){return unit==='in'?'in':'mm'}
+function getMM(el){const v=el.dataset.mm;return v===''||v===undefined?0:Number(v)}
+function refreshUnits(){
+ document.querySelectorAll('.dim').forEach(el=>{if(el.dataset.mm!==undefined&&el.dataset.mm!=='')el.value=fmt(Number(el.dataset.mm))});
+ document.querySelectorAll('.u').forEach(s=>s.textContent=uLabel())}
+document.getElementById('unitSel').onchange=e=>{unit=e.target.value;refreshUnits();refreshSheetPrices();if(layoutState)renderLayout()};
+document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('dim'))t.dataset.mm=t.value===''?'':String(toMM(t.value))},true);
+
+/* ---------- Editable tables: auto-cascading blank rows, insert, remove ---------- */
+const actCell='<td class="act"><button type="button" class="rowbtn ins" title="Insert blank row below" aria-label="Insert blank row below">＋</button><button type="button" class="danger rowbtn remove" title="Remove row" aria-label="Remove row">✕</button></td>';
+const dimInput=(cls,mm)=>`<input type="number" min="0" step="any" inputmode="decimal" class="dim ${cls}" value="${mm===''?'':fmt(mm)}" data-mm="${mm}">`;
+const typeOptions=sel=>Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${k===sel?'selected':''}>${t.name}</option>`).join('');
+const edgeOptions=sel=>EDGES.map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
+function addPieceRow({l='',w='',q='',t='panel',e='0,0',before=null}={}){
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td class="n"></td><td><select class="typ" aria-label="Component type">${typeOptions(t)}</select></td><td>${dimInput('len',l)}</td><td>${dimInput('wid',w)}</td><td><input type="number" min="1" step="1" inputmode="numeric" class="qty" value="${q}" placeholder="1" aria-label="Quantity"></td><td><select class="edg" aria-label="Edging">${edgeOptions(e)}</select></td>${actCell}`;
+ body.insertBefore(tr,before);applyColOrder(tr);renumber(body);return tr}
+function addStockRow({l='',w='',q='',before=null}={}){
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td class="n"></td><td>${dimInput('len',l)}</td><td>${dimInput('wid',w)}</td><td><input type="number" min="1" step="1" inputmode="numeric" class="qty" value="${q}" placeholder="1" aria-label="Quantity"></td>${actCell}`;
+ stockBody.insertBefore(tr,before);applyColOrder(tr);renumber(stockBody);return tr}
+const adders={rowsBody:addPieceRow,stockBody:addStockRow};
+function renumber(tb){[...tb.rows].forEach((r,i)=>r.querySelector('.n').textContent=i+1)}
+function isBlank(tr){return [...tr.querySelectorAll('.dim')].every(i=>i.value==='')}
+function ensureTrailing(tb){const last=tb.rows[tb.rows.length-1];if(!last||!isBlank(last))adders[tb.id]({})}
+for(const tb of [body,stockBody]){
+ tb.addEventListener('input',()=>{ensureTrailing(tb);inputsChanged();if(tb===stockBody)refreshSheetPrices()});
+ tb.addEventListener('change',e=>{
+  if(tb===body){const tr=e.target.closest('tr');
+   if(e.target.classList.contains('typ'))applyTypeEdge(tr);else if(e.target.classList.contains('edg'))e.target.dataset.auto=''}
+  inputsChanged()});
+ tb.addEventListener('click',e=>{
+  const btn=e.target.closest('button');if(!btn)return;const tr=btn.closest('tr');
+  if(btn.classList.contains('ins')){const nr=adders[tb.id]({before:tr.nextSibling});nr.querySelector('.len').focus()}
+  else if(btn.classList.contains('remove')){if(!isBlank(tr)&&!confirm(rowDesc(tb,tr)))return;tr.remove();ensureTrailing(tb);renumber(tb);inputsChanged();if(tb===stockBody)refreshSheetPrices()}})}
+/* Doors and drawer faces are automatically edged all round */
+function applyTypeEdge(tr){
+ const t=tr.querySelector('.typ').value,e=tr.querySelector('.edg');
+ if(t!=='panel'){e.value='2,2';e.dataset.auto='1'}else if(e.dataset.auto==='1'){e.value='0,0';e.dataset.auto=''}}
+function loadPieceRows(data){body.innerHTML='';data.forEach(r=>addPieceRow({l:r[0],w:r[1],q:r[2],t:r[3]||'panel',e:r[4]||'0,0'}));ensureTrailing(body)}
+/* ---------- Confirmations before anything is thrown away ---------- */
+function filledRows(tb){return [...tb.rows].filter(r=>!isBlank(r))}
+function undoToast(msg,fn,ms=8000){toast(msg,ms);const t=document.getElementById('toast'),b=document.createElement('button');b.type='button';b.textContent='Undo';
+ b.style.cssText='margin-left:12px;padding:6px 14px;min-height:34px;background:#fff;color:#17212b;border:0;border-radius:6px;font-weight:700';
+ b.onclick=()=>{t.hidden=true;clearTimeout(t._h);fn()};t.appendChild(b)}
+function rowDesc(tb,tr){const v=c=>tr.querySelector(c).value||'?',q=tr.querySelector('.qty').value||1,n=tr.querySelector('.n').textContent;
+ return `Remove ${tb===stockBody?'stock sheet':'cutting list'} row ${n}?\n\n${v('.len')} × ${v('.wid')} ${uLabel()}, qty ${q}`}
+function confirmReplaceList(what){const n=filledRows(body).length;return !n||confirm(`${what} will replace the ${n} size${n===1?'':'s'} now in your cutting list.\n\nTip: use Save job first if you may need the current list again.\n\nPress OK to replace it, or Cancel to keep it.`)}
+function confirmReplaceJob(what){const n=filledRows(body).length;return !n||confirm(`${what} will replace your current job (${n} size${n===1?'':'s'}, the stock sheets and the settings).\n\nTip: use Save job first if you may need it again.\n\nPress OK to replace it, or Cancel to keep it.`)}
+function confirmDiscardEdits(what){const n=layoutState&&undoStack.length||0;return !n||confirm(`You have made ${n} manual change${n===1?'':'s'} to the layout. ${what} will discard ${n===1?'it':'them'}.\n\nPress OK to discard, or Cancel to keep your layout.`)}
+function loadStockRows(data){stockBody.innerHTML='';data.forEach(r=>addStockRow({l:r[0],w:r[1],q:r[2]}));ensureTrailing(stockBody);refreshSheetPrices()}
+function getPieceRows(){
+ const out=[];
+ for(const [i,r] of [...body.rows].entries()){
+  const l=getMM(r.querySelector('.len')),w=getMM(r.querySelector('.wid')),qv=r.querySelector('.qty').value,q=qv===''?1:Number(qv);
+  if(!l&&!w)continue;
+  if(!(l>0)||!(w>0)||!Number.isInteger(q)||q<=0)throw Error(`Cutting list, row ${i+1}: length and width must be above zero and quantity a whole number.`);
+  out.push([l,w,q,r.querySelector('.typ').value,r.querySelector('.edg').value,i+1])}
+ if(!out.length)throw Error('Enter at least one valid cutting-list row.');
+ return out}
+function getStockRows(){
+ const out=[];
+ for(const [i,r] of [...stockBody.rows].entries()){
+  const l=getMM(r.querySelector('.len')),w=getMM(r.querySelector('.wid')),qv=r.querySelector('.qty').value,q=qv===''?1:Number(qv);
+  if(!l&&!w)continue;
+  if(!(l>0)||!(w>0)||!Number.isInteger(q)||q<=0)throw Error(`Stock sheets, row ${i+1}: length and width must be above zero and quantity a whole number.`);
+  out.push([l,w,q])}
+ if(!out.length)throw Error('Enter at least one stock sheet size.');
+ if(out.reduce((s,r)=>s+r[2],0)>100)throw Error('Please keep the total number of stock sheets to 100 or fewer.');
+ return out}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* ---------- Edging helpers ---------- */
+function edgeName(e){return (EDGES.find(x=>x[0]===e)||EDGES[0])[1]}
+function edgeLabel(e){return e==='0,0'?'No edging':edgeName(e)}
+const parseEdgePair=e=>e.split(',').map(Number);
+function parseEdge(v){
+ const s=String(v??'').toLowerCase().trim();
+ if(!s||['none','no','-','0','n/a'].includes(s))return '0,0';
+ if(/all|round|4/.test(s))return '2,2';
+ let lg=0,sh=0,m;
+ if((m=s.match(/(\d)\s*l/)))lg=+m[1];else if(/long/.test(s))lg=1;
+ if((m=s.match(/(\d)\s*s/)))sh=+m[1];else if(/short/.test(s))sh=1;
+ return `${Math.min(2,lg)},${Math.min(2,sh)}`}
+
+/* ---------- Component IDs: one counter per type (P001, D001, DF001) ---------- */
+function buildPieces(rows){
+ const counters={door:0,drawer:0,panel:0},pieces=[];
+ rows.forEach(([l,w,q,t,e,rowNo])=>{
+  for(let j=0;j<q;j++){counters[t]++;pieces.push({l,w,entry:rowNo,type:t,edge:parseEdgePair(e),id:TYPES[t].prefix+String(counters[t]).padStart(3,'0')})}});
+ return pieces}
+
+/* ---------- Layout state / manual editing ---------- */
+function snapshot(){return JSON.parse(JSON.stringify(layoutState.boards))}
+function remember(){undoStack.push(snapshot());if(undoStack.length>60)undoStack.shift();redoStack=[]}
+function allPlaced(){return layoutState.boards.flatMap(b=>b.placed.map(p=>({...p,board:b.n})))}
+function findPiece(id){for(const b of layoutState.boards){const p=b.placed.find(x=>x.id===id);if(p)return {piece:p,board:b}}return null}
+function validateBoards(){
+ const {K}=layoutState,E=1e-6;
+ for(const b of layoutState.boards){
+  for(let i=0;i<b.placed.length;i++){
+   const a=b.placed[i];
+   if(a.x<-E||a.y<-E||a.x+a.pw>b.L+E||a.y+a.ph>b.W+E)return `Piece ${a.id} extends beyond stock board ${b.n}.`;
+   for(let j=i+1;j<b.placed.length;j++){
+    const c=b.placed[j];
+    const separated=a.x+a.pw+K<=c.x+E||c.x+c.pw+K<=a.x+E||a.y+a.ph+K<=c.y+E||c.y+c.ph+K<=a.y+E;
+    if(!separated)return `Pieces ${a.id} and ${c.id} overlap or do not leave the ${fmt(K)} ${uLabel()} saw clearance on board ${b.n}.`}}}
+ return ''}
+
+/* Red lines on the diagram mark the sides to be edged (Long = Length side, Short = Width side) */
+function edgeMarks(x,y,w,h,p,T=false){
+ const [lg,sh]=p.edge;if(!lg&&!sh)return '';
+ const o=2.4,s='stroke="#d4142c" stroke-width="2.8" stroke-linecap="round"',lenH=T?!!p.rot:!p.rot;
+ const hz=yy=>`<line x1="${x+o}" y1="${yy}" x2="${x+w-o}" y2="${yy}" ${s}/>`,vt=xx=>`<line x1="${xx}" y1="${y+o}" x2="${xx}" y2="${y+h-o}" ${s}/>`;
+ let out='';
+ if(lenH){if(lg>=1)out+=hz(y+o);if(lg>=2)out+=hz(y+h-o);if(sh>=1)out+=vt(x+o);if(sh>=2)out+=vt(x+w-o)}
+ else{if(lg>=1)out+=vt(x+o);if(lg>=2)out+=vt(x+w-o);if(sh>=1)out+=hz(y+o);if(sh>=2)out+=hz(y+h-o)}
+ return out}
+/* D / DF badge so doors and drawer faces stand out on the diagram */
+function typeBadge(x,y,w,h,p){
+ if(p.type==='panel')return '';
+ const t=TYPES[p.type],lab=t.tag,bs=Math.min(15,Math.min(w,h)*0.42),bw=lab.length*bs*0.66+5,bh=bs+3;
+ if(bs<6||bw>w-6||bh>h-6)return '';
+ return `<g pointer-events="none"><rect x="${x+4}" y="${y+4}" width="${bw}" height="${bh}" rx="2.5" fill="${t.stroke}"/><text x="${x+4+bw/2}" y="${y+4+bh/2}" font-size="${bs}" font-weight="bold" fill="#fff" text-anchor="middle" dominant-baseline="central">${lab}</text></g>`}
+/* ID + size text inside a piece. Turns sideways in tall narrow pieces. */
+/* What is printed on each panel: labelMode 'both' (ID + sizes) | 'ids' | 'sizes'; labelScale makes the text smaller/larger
+   (it only ever uses space that is really free, so a bigger setting cannot make text overflow a panel). */
+let labelMode='both',labelScale=1;
+function pieceText(x,y,w,h,p,T=false){
+ const t=TYPES[p.type],cx=x+w/2,cy=y+h/2,vert=h>w*1.5,avail=(vert?h:w)-6,cross=(vert?w:h)-4,S=labelScale,M=labelMode;
+ const sa=fmt(T?p.ph:p.pw),sc2=fmt(T?p.pw:p.ph),tr=vert?` transform="rotate(-90 ${cx} ${cy})"`:'';
+ const edgeNums=ns=>`<text x="${cx}" y="${y+ns*1.05}" font-size="${ns.toFixed(1)}" opacity=".85">${sa}</text><text transform="rotate(-90 ${x+ns*1.05} ${cy})" x="${x+ns*1.05}" y="${cy}" font-size="${ns.toFixed(1)}" opacity=".85">${sc2}</text>`;
+ if(M==='both'){
+  /* ID in the middle, sizes along the edges (across the top, down the left side) when the panel is big enough */
+  const idw0=p.id.length*0.62,ifs=Math.min(13*S,(vert?h-6:w-6)/idw0,(vert?w-4:h-4)/1.25);
+  if(ifs>=5){const ns=Math.min(9.5*S,ifs*0.85),iw=vert?ifs*1.2:idw0*ifs,ih=vert?idw0*ifs:ifs*1.2;
+   if(ns>=4.6&&h>=ih+ns*2.9&&w>=sa.length*0.58*ns+4&&w>=iw+ns*2.9&&h>=sc2.length*0.58*ns+4)
+    return `<g fill="${t.text}" text-anchor="middle"><g${tr} dominant-baseline="middle"><text x="${cx}" y="${cy}" font-size="${ifs.toFixed(1)}" font-weight="bold">${safe(p.id)}</text></g>${edgeNums(ns)}</g>`}}
+ if(M==='sizes'){
+  const ns=Math.min(11*S,(w-4)/(sa.length*0.58),(h-4)/(sc2.length*0.58));
+  if(ns>=4.6&&h>=ns*2.9&&w>=ns*2.9)return `<g fill="${t.text}" text-anchor="middle">${edgeNums(ns)}</g>`;
+  const one=vert?`${sc2}×${sa}`:`${sa}×${sc2}`,f1=Math.min(13*S,avail/(one.length*0.6),cross/1.2);
+  if(f1>=4.5)return `<g${tr} text-anchor="middle" dominant-baseline="middle" fill="${t.text}"><text x="${cx}" y="${cy}" font-size="${f1.toFixed(1)}" font-weight="bold">${one}</text></g>`;
+  return ''}
+ const fs=Math.min(15*S,avail/(p.id.length*0.62),cross/1.25);
+ if(fs<4.5)return '';
+ if(M==='ids')return `<g${tr} text-anchor="middle" dominant-baseline="middle" fill="${t.text}"><text x="${cx}" y="${cy}" font-size="${fs.toFixed(1)}" font-weight="bold">${safe(p.id)}</text></g>`;
+ const dims=`${fmt(p.l)}×${fmt(p.w)}`,dfs=fs*0.8,showDims=cross>=fs*2.5&&avail>=dims.length*0.6*dfs;
+ /* Thin strips (e.g. 80 mm wide) have no room for two lines: print "ID  L×W" on ONE line so the size is still shown. */
+ if(!showDims){const one=`${p.id}  ${dims}`,fs1=Math.min(13*S,avail/(one.length*0.6),cross/1.2);
+  if(fs1>=4.5)return `<g${tr} text-anchor="middle" dominant-baseline="middle" fill="${t.text}"><text x="${cx}" y="${cy}" font-size="${fs1.toFixed(1)}" font-weight="bold">${safe(p.id)}<tspan font-weight="normal" dx="${(fs1*0.6).toFixed(1)}">${dims}</tspan></text></g>`}
+ return `<g${tr} text-anchor="middle" dominant-baseline="middle" fill="${t.text}"><text x="${cx}" y="${cy-(showDims?dfs*0.6:0)}" font-size="${fs.toFixed(1)}" font-weight="bold">${safe(p.id)}</text>${showDims?`<text x="${cx}" y="${cy+fs*0.7}" font-size="${dfs.toFixed(1)}">${dims}</text>`:''}</g>`}
+
+function labelsHTML(){
+ const place={};for(const b of layoutState.boards)for(const p of b.placed)place[p.id]=b.n;
+ const sorted=[...layoutState.pieces].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id));
+ return sorted.map(p=>`<div class="label"><div class="lid">${safe(p.id)}</div><div><div class="ltype">${TYPES[p.type].name}</div><div class="ldim">${fmt(p.l)} × ${fmt(p.w)} ${uLabel()}</div><div class="ledge">${p.edge[0]||p.edge[1]?'Edge: ':''}${edgeLabel(p.edge.join(','))}</div></div><div class="lmeta">${place[p.id]?`Board ${place[p.id]}`:'NOT ALLOCATED'} · List row ${p.entry}</div></div>`).join('')}
+
+/* ---------- Unallocated pieces: why they did not fit, and a one-tap fix ---------- */
+function unallocInfo(){
+ const {left,boards,grain}=layoutState,rot=grain==='none';
+ const sizes=[...new Map(boards.map(b=>[b.L+'x'+b.W,{L:b.L,W:b.W}])).values()];
+ const fits=(p,s)=>(p.l<=s.L&&p.w<=s.W)||(rot&&p.l<=s.W&&p.w<=s.L);
+ const tooBig=left.filter(p=>!sizes.some(s=>fits(p,s)));
+ const noRoom=left.filter(p=>sizes.some(s=>fits(p,s)));
+ const cand=noRoom.length?(sizes.filter(s=>noRoom.every(p=>fits(p,s))).sort((a,b)=>b.L*b.W-a.L*a.W)[0]||null):null;
+ return {tooBig,noRoom,cand,area:left.reduce((s,p)=>s+p.l*p.w,0),rot}}
+function unallocReason(){
+ const u=unallocInfo(),n=layoutState.boards.length,parts=[];
+ if(u.noRoom.length)parts.push(`${u.noRoom.length} piece(s) fit a stock sheet but there is no room left on the ${n} sheet(s) available.`);
+ if(u.tooBig.length)parts.push(`${u.tooBig.slice(0,6).map(p=>p.id).join(', ')}${u.tooBig.length>6?` and ${u.tooBig.length-6} more`:''} ${u.tooBig.length>1?'are':'is'} larger than every stock sheet${u.rot?'':' (rotation is off in grain mode)'}. Add a bigger sheet size or reduce the piece size.`);
+ if(u.noRoom.length&&!u.cand)parts.push('No single stock size can take all of these pieces, so add sheets of a larger size.');
+ return parts.join(' ')}
+/* Pack leftover pieces onto ONE new sheet in strips that run along the sheet length, so all the free
+   space collects in a single big offcut at the far side. Several orderings/orientations are tried and the
+   layout that places the most pieces and leaves the largest single offcut wins. */
+function packLeftoversLengthwise(items,L,W,K,allowRot){
+ const E=1e-9;let best=null;
+ const orients=allowRot?['long','listed']:['listed'];
+ const sorts=[(a,b)=>b.ph-a.ph||b.pw-a.pw,(a,b)=>b.pw-a.pw||b.ph-a.ph,(a,b)=>b.pw*b.ph-a.pw*a.ph];
+ for(const o of orients)for(const sf of sorts){
+  const list=[];
+  for(const p of items){
+   let pw=p.l,ph=p.w,rot=false;
+   if(allowRot){
+    if(o==='long'&&p.w>p.l){pw=p.w;ph=p.l;rot=true}
+    if(pw>L+E||ph>W+E){[pw,ph]=[ph,pw];rot=!rot}}
+   list.push({p,pw,ph,rot})}
+  list.sort(sf);
+  const shelves=[],placed=[],left=[];
+  for(const it of list){
+   if(it.pw>L+E||it.ph>W+E){left.push(it.p);continue}
+   let done=false;
+   for(const s of shelves){
+    if(it.ph<=s.h+E&&s.x+it.pw<=L+E){placed.push({...it.p,x:s.x,y:s.y,pw:it.pw,ph:it.ph,rot:it.rot});s.x+=it.pw+K;done=true;break}}
+   if(done)continue;
+   const last=shelves[shelves.length-1],ny=last?last.y+last.h+K:0;
+   if(ny+it.ph<=W+E){shelves.push({y:ny,h:it.ph,x:it.pw+K});placed.push({...it.p,x:0,y:ny,pw:it.pw,ph:it.ph,rot:it.rot})}
+   else left.push(it.p)}
+  const off=largestOffcut({L,W,placed},K).area;
+  if(!best||left.length<best.left.length||(left.length===best.left.length&&off>best.off+1e-6))best={placed,left,off}}
+ return best}
+function addSheetFix(){
+ const u=unallocInfo();if(!u.cand)return;
+ const same=(a,b)=>Math.abs(a-b)<0.01;
+ const row=[...stockBody.rows].find(r=>same(getMM(r.querySelector('.len')),u.cand.L)&&same(getMM(r.querySelector('.wid')),u.cand.W));
+ if(!row)return;
+ const {K,grain}=layoutState,res=packLeftoversLengthwise(layoutState.left,u.cand.L,u.cand.W,K,grain==='none');
+ if(!res||!res.placed.length){alert('None of the unallocated pieces could be placed on a new sheet of that size.');return}
+ /* Existing sheets are NOT touched: only the new sheet is added, holding the previously unallocated pieces. */
+ const nb={n:layoutState.boards.length+1,L:u.cand.L,W:u.cand.W,free:[],placed:res.placed};
+ const q=row.querySelector('.qty');q.value=String((Number(q.value)||1)+1);
+ layoutState.boards.push(JSON.parse(JSON.stringify(nb)));
+ layoutState.autoBoards.push(JSON.parse(JSON.stringify(nb)));
+ /* keep undo/redo history consistent: every saved state also contains the new sheet */
+ [...undoStack,...redoStack].forEach(sn=>sn.push(JSON.parse(JSON.stringify(nb))));
+ layoutState.left=res.left;
+ optimizationOptions=[];optionIndex=0;layoutState.optionNumber=1;layoutState.optionTotal=1;
+ layoutState.fixApplied=true;
+ layoutState.statusMsg=`Added sheet ${nb.n}: ${res.placed.length} previously unallocated piece(s) placed in lengthwise strips, leaving one large offcut. All other sheets are unchanged.`;
+ selectedPieceId=res.placed[0].id;
+ renderLayout();
+ requestAnimationFrame(()=>{const bs=document.querySelectorAll('#arrangement .board');const el=[...bs].find(x=>x.querySelector('h3')&&x.querySelector('h3').textContent.startsWith(`Stock sheet ${nb.n} `));if(!el)return;el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')})}
+
+
+/* ---------- Per-sheet statistics (0.7.13) ---------- */
+/* Largest empty rectangle on a sheet, computed from the pieces actually placed (never from stored free-space lists).
+   Each piece is inflated by the saw kerf so the offcut is one that a saw can really release. */
+function largestOffcut(b,K){
+ const bl=b.placed.map(p=>({x0:Math.max(0,p.x-K),y0:Math.max(0,p.y-K),x1:Math.min(b.L,p.x+p.pw+K),y1:Math.min(b.W,p.y+p.ph+K)}));
+ if(!bl.length)return {w:b.L,h:b.W,x:0,y:0,area:b.L*b.W};
+ const xs=[...new Set([0,...bl.map(q=>q.x1)])].filter(v=>v<b.L).sort((a,c)=>a-c);
+ const ys=[...new Set([0,b.W,...bl.map(q=>q.y0),...bl.map(q=>q.y1)])].sort((a,c)=>a-c);
+ const byY=[...bl].sort((a,c)=>a.y0-c.y0);
+ let best={w:0,h:0,x:0,y:0,area:0};
+ for(const xl of xs)for(const yt of ys){
+  if(yt>=b.W)continue;
+  let xr=b.L,ptr=0,blocked=false;
+  for(const yb of ys){
+   if(yb<=yt)continue;
+   while(ptr<byY.length&&byY[ptr].y0<yb){const q=byY[ptr++];if(q.y1<=yt||q.x1<=xl)continue;if(q.x0<=xl){blocked=true;break}if(q.x0<xr)xr=q.x0}
+   if(blocked)break;
+   const w=xr-xl,h=yb-yt;
+   if(w>0.5&&h>0.5&&w*h>best.area+1e-6)best={w,h,x:xl,y:yt,area:w*h}}}
+ return best}
+function sheetStats(b){
+ const a=b.placed.reduce((t,p)=>t+p.pw*p.ph,0),total=b.L*b.W;
+ return {util:total?a/total*100:0,off:largestOffcut(b,layoutState.K),used:b.placed.length>0}}
+/* Print the size of the largest offcut on the drawing itself (grey, dashed outline) when it is big enough to hold the text. */
+/* Per-sheet statistics card (with a pager) */
+let statIdx=0;
+function statsCardInner(){
+ const used=(layoutState?layoutState.boards:[]).filter(b=>b.placed.length);
+ if(!used.length)return '';
+ const n=used.length;statIdx=((statIdx%n)+n)%n;const b=used[statIdx],u=uLabel();
+ const areaFmt=x=>unit==='in'?(x/92903.04).toFixed(2)+' ft²':(x/1e6).toFixed(3)+' m²';
+ const total=b.L*b.W,usedA=b.placed.reduce((t,q)=>t+q.pw*q.ph,0),waste=Math.max(0,total-usedA),pct=total?usedA/total*100:0;
+ const plan=buildCutPlan(b,layoutState.K),off=sheetStats(b).off;
+ let cuts='n/a (moved by hand)',len='n/a',wasted='n/a';
+ if(plan.ok){cuts=String(plan.cuts.length);len=`${fmt(plan.cuts.reduce((t,ct)=>t+(ct.dir==='V'?ct.R.h:ct.R.w),0))} ${u}`;
+  wasted=String(plan.cuts.reduce((t,ct)=>t+ct.parts.filter(x=>x.kind==='offcut').length,0))}
+ const row=(k,v)=>`<div>${k}</div><div>${v}</div>`;
+ return `<div class="statshead"><h3 style="margin:0;font-size:15px">Sheet statistics</h3><span class="noprint" style="display:flex;align-items:center;gap:8px"><button type="button" class="secondary" id="statPrev" aria-label="Previous sheet">&#9664;</button><b>${statIdx+1} / ${n}</b><button type="button" class="secondary" id="statNext" aria-label="Next sheet">&#9654;</button></span></div>
+ <div class="kv">${row('Sheet',`Stock sheet ${b.n}: ${fmt(b.L)} × ${fmt(b.W)} ${u}`)}${row('Used area',`${areaFmt(usedA)} (${pct.toFixed(1)}%)`)}${row('Wasted area',`${areaFmt(waste)} (${(100-pct).toFixed(1)}%)`)}${row('Cuts',cuts)}${row('Cut length',len)}${row('Panels',String(b.placed.length))}${row('Offcut pieces',wasted)}${row('Largest offcut',offcutTxt(off))}</div>`}
+function bindStatsCard(){
+ const card=document.getElementById('sheetStatsCard');if(!card)return;
+ const step=d=>{statIdx+=d;card.innerHTML=statsCardInner();bindStatsCard()};
+ const a=document.getElementById('statPrev'),c=document.getElementById('statNext');if(a)a.onclick=()=>step(-1);if(c)c.onclick=()=>step(1)}
+/* Red dimension lines: overall sheet size under and beside each drawing. */
+function dimLinesSVG(dw,dh,hMM,vMM){
+ const c='#d4142c',f=11,by=dh+13,rx=dw+13,tk=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+ return `<g pointer-events="none" stroke="${c}" stroke-width="1" fill="${c}" font-size="${f}" text-anchor="middle">${tk(0,by,dw,by)}${tk(0,by-4,0,by+4)}${tk(dw,by-4,dw,by+4)}<text stroke="none" x="${dw/2}" y="${by+f+3}">${fmt(hMM)}</text>${tk(rx,0,rx,dh)}${tk(rx-4,0,rx+4,0)}${tk(rx-4,dh,rx+4,dh)}<text stroke="none" transform="rotate(-90 ${rx+f} ${dh/2})" x="${rx+f}" y="${dh/2+4}">${fmt(vMM)}</text></g>`}
+function offcutLabelSVG(o,b,svgW,T=false){
+ if(!o||o.area<=0)return '';
+ const k=svgW/b.L;let x=o.x*k,y=o.y*k,w=o.w*k,h=o.h*k;if(T)[x,y,w,h]=[y,x,h,w];const t=`${fmt(Math.max(o.w,o.h))} × ${fmt(Math.min(o.w,o.h))}`;
+ const fs=Math.min(13,w/(t.length*0.6+1),h/1.6);
+ if(fs<5)return '';
+ return `<g pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#7a8794" stroke-width="1" stroke-dasharray="2 3"/><text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" dominant-baseline="middle" font-size="${fs.toFixed(1)}" fill="#5d6b78">offcut ${t}</text></g>`}
+function offcutTxt(o){if(!o||o.area<=0)return 'none';const a=Math.max(o.w,o.h),c=Math.min(o.w,o.h);return `${fmt(a)} × ${fmt(c)} ${uLabel()}`}
+/* Pieces whose ID cannot be drawn inside them (same size thresholds as the drawing code) */
+function labelFits(p,w,h,pad,padC,min,idW){
+ const vert=h>w*1.5,avail=(vert?h:w)-pad,cross=(vert?w:h)-padC;
+ return Math.min(15,avail/idW,cross/1.25)>=min}
+function smallOnScreen(b){const sc=600/b.L;return b.placed.filter(p=>!labelFits(p,p.pw*sc,p.ph*sc,6,4,4.5,p.id.length*0.62))}
+function smallOnPdf(b,sc){return b.placed.filter(p=>!labelFits(p,p.pw*sc,p.ph*sc,4,3,3.6,tw(p.id,1,true)))}
+function smallKeyText(list,T=false){return list.map(p=>`${p.id} ${fmt(p.l)}×${fmt(p.w)} at (${fmt(T?p.y:p.x)}, ${fmt(T?p.x:p.y)})`).join(' · ')}
+
+/* ---------- Cut sequence: derive an ordered list of straight (guillotine) cuts from the placed pieces ---------- */
+let showCuts=true,cutPref='auto',drawOrient='auto',drawZoom=1;
+const ZOOMS=[1,1.5,2,3,4];
+/* Upright (portrait) sheet drawing: the sheet's length runs down the screen. Automatic = on phones (narrow screens). */
+const useT=b=>b.L>b.W&&(drawOrient==='portrait'||(drawOrient==='auto'&&window.innerWidth<700));
+function partLetter(i){let t='',n=i;do{t=String.fromCharCode(65+n%26)+t;n=Math.floor(n/26)-1}while(n>=0);return t}
+function buildCutPlan(b,K){
+ const E=1e-4,cuts=[];let nameN=0,fail=false;
+ const near=(a,c)=>Math.abs(a-c)<=E;
+ const describe=(P,R)=>{if(!P.length)return {kind:'offcut',w:R.w,h:R.h};
+  if(P.length===1&&near(P[0].x,R.x)&&near(P[0].y,R.y)&&near(P[0].pw,R.w)&&near(P[0].ph,R.h))return {kind:'piece',id:P[0].id,w:R.w,h:R.h};
+  return {kind:'part',w:R.w,h:R.h,count:P.length,id:P.length===1?P[0].id:''}};
+ function rec(R,P,name){
+  if(fail||!P.length)return;
+  if(P.length===1&&near(P[0].x,R.x)&&near(P[0].y,R.y)&&near(P[0].pw,R.w)&&near(P[0].ph,R.h))return;
+  const cand=[];
+  for(const dir of ['V','H']){
+   const lo=dir==='V'?R.x:R.y,size=dir==='V'?R.w:R.h,hi=lo+size,st=q=>dir==='V'?q.x:q.y,ln=q=>dir==='V'?q.pw:q.ph,cs=new Set();
+   P.forEach(q=>{cs.add(Math.round((st(q)+ln(q))*1e4)/1e4);cs.add(Math.round((st(q)-K)*1e4)/1e4)});
+   for(const c of [...cs].sort((x,y)=>x-y)){
+    if(c<lo-E||c>=hi-E)continue;
+    const A=[],B=[];let ok=true;
+    for(const q of P){if(st(q)+ln(q)<=c+E)A.push(q);else if(st(q)>=c+K-E)B.push(q);else{ok=false;break}}
+    if(!ok)continue;
+    if(B.length){const gb=Math.min(...B.map(st))-(c+K);if(gb>E&&gb<K-E)continue}
+    const lw=Math.max(0,c-lo),rw=Math.max(0,hi-c-K);
+    if(lw>=size-E||rw>=size-E)continue;
+    cand.push({dir,c,A,B,lw,rw,split:A.length>0&&B.length>0})}}
+  const pref=cutPref==='length'?'H':cutPref==='cross'?'V':(R.w>=R.h?'H':'V');
+  const pick=cand.filter(x=>x.split&&x.dir===pref)[0]||cand.filter(x=>x.split)[0]||cand.filter(x=>x.dir===pref)[0]||cand[0];
+  if(!pick){fail=true;return}
+  const {dir,c,A,B,lw,rw}=pick;
+  const R1=dir==='V'?{x:R.x,y:R.y,w:lw,h:R.h}:{x:R.x,y:R.y,w:R.w,h:lw},R2=dir==='V'?{x:c+K,y:R.y,w:rw,h:R.h}:{x:R.x,y:c+K,w:R.w,h:rw};
+  const d1=lw>E?describe(A,R1):null,d2=rw>E?describe(B,R2):null;
+  const n1=d1&&d1.kind==='part'?partLetter(nameN++):'',n2=d2&&d2.kind==='part'?partLetter(nameN++):'';
+  if(d1)d1.name=n1;if(d2)d2.name=n2;
+  cuts.push({n:cuts.length+1,dir,c,pos:lw,R:{...R},inName:name,parts:[d1,d2].filter(Boolean),K});
+  rec(R1,A,n1);rec(R2,B,n2)}
+ rec({x:0,y:0,w:b.L,h:b.W},b.placed,'');
+ return fail?{ok:false,cuts:[],reason:'No order of straight saw cuts separates these pieces (they were probably moved by hand). Use “Reset to automatic layout”, or plan the cuts in the workshop.'}:{ok:true,cuts}}
+function cutText(ct,u,arrow='→',T=false){
+ /* T = drawing is upright: horizontal and vertical swap, so "left edge" becomes "top edge" and sizes read across × down as drawn */
+ const V=T?ct.dir!=='V':ct.dir==='V',d=V?'Vertical':'Horizontal',edge=V?'left':'top',where=ct.inName?`in Part ${ct.inName}`:'on the sheet';
+ const W_=x=>T?x.h:x.w,H_=x=>T?x.w:x.h;
+ const parts=ct.parts.map(x=>x.kind==='piece'?`${x.id} (${fmt(W_(x))} × ${fmt(H_(x))})`:x.kind==='offcut'?`offcut ${fmt(W_(x))} × ${fmt(H_(x))}`:`Part ${x.name} (${fmt(W_(x))} × ${fmt(H_(x))}, ${x.count===1?'holds '+x.id:x.count+' pieces'})`).join(' + ');
+ return `Cut ${ct.n}: ${where}, ${d} cut at ${fmt(ct.pos)} ${u} from the ${edge} edge ${arrow} ${parts}`}
+function cutListHTML(plan,b){
+ const u=uLabel();
+ if(!plan.ok)return `<p class="small muted" style="margin:6px 0 0"><b>Cutting sequence:</b> ${safe(plan.reason)}</p>`;
+ if(!plan.cuts.length)return '';
+ return `<details class="cutseq" style="margin:8px 0 0"><summary><b>Cutting sequence · ${plan.cuts.length} cuts</b> (tap to open)</summary><ol class="small" style="margin:6px 0 0;padding-left:0;list-style:none">${plan.cuts.map(ct=>`<li style="margin:3px 0">${safe(cutText(ct,u,'→',useT(b)))}</li>`).join('')}</ol></details>`}
+function cutLinesSVG(b,plan,svgW,T=false){
+ if(!showCuts||!plan.ok)return '';
+ const sc=svgW/b.L;let o='';
+ for(const ct of plan.cuts){
+  const m=Math.min(ct.c+ct.K/2,ct.dir==='V'?ct.R.x+ct.R.w:ct.R.y+ct.R.h);
+  const [x1,y1,x2,y2]=ct.dir==='V'?[m*sc,ct.R.y*sc,m*sc,(ct.R.y+ct.R.h)*sc]:[ct.R.x*sc,m*sc,(ct.R.x+ct.R.w)*sc,m*sc];
+  let bx=ct.dir==='V'?x1:x1+8,by=ct.dir==='V'?y1+8:y1,X1=x1,Y1=y1,X2=x2,Y2=y2;
+  if(T){[X1,Y1,X2,Y2,bx,by]=[y1,x1,y2,x2,by,bx]}
+  o+=`<g pointer-events="none"><line x1="${X1}" y1="${Y1}" x2="${X2}" y2="${Y2}" stroke="#7a1fa2" stroke-width="1.6" stroke-dasharray="5 3"/><circle cx="${bx}" cy="${by}" r="7" fill="#7a1fa2"/><text x="${bx}" y="${by+3.2}" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">${ct.n}</text></g>`}
+ return o}
+
+{let lastNarrow=window.innerWidth<700,rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const n=window.innerWidth<700;if(n!==lastNarrow){lastNarrow=n;if(drawOrient==='auto'&&typeof layoutState!=='undefined'&&layoutState)renderLayout()}},250)})}
+function renderLayout(message='',isError=false){
+ if(!layoutState)return;
+ const {K,rows,pieces,left,boards}=layoutState;
+ const usedBoards=boards.filter(b=>b.placed.length),used=usedBoards.length,leftIds=new Set(left.map(p=>p.id)),area=pieces.filter(p=>!leftIds.has(p.id)).reduce((s,p)=>s+p.l*p.w,0);
+ const usedArea=usedBoards.reduce((s,b)=>s+b.L*b.W,0),allArea=boards.reduce((s,b)=>s+b.L*b.W,0);
+ const allocated=pieces.length-left.length,util=usedArea?area/usedArea*100:0;
+ const placed=allPlaced();
+ if(!selectedPieceId||!findPiece(selectedPieceId))selectedPieceId=placed[0]?.id||null;
+ const selected=findPiece(selectedPieceId);
+ const areaTxt=a=>unit==='in'?(a/645160).toFixed(2)+' ft²':(a/1e6).toFixed(3)+' m²';
+ const areaFmt=a=>unit==='in'?(a/92903.04).toFixed(2)+' ft²':(a/1e6).toFixed(3)+' m²';
+ let edgeMM=0;pieces.forEach(p=>edgeMM+=p.edge[0]*p.l+p.edge[1]*p.w);
+ const edgeTxt=unit==='in'?(edgeMM/304.8).toFixed(1)+' ft':(edgeMM/1000).toFixed(2)+' m';
+ const edgedCount=pieces.filter(p=>p.edge[0]||p.edge[1]).length,hasEdge=edgedCount>0;
+ const stockSummary=Object.entries(boards.reduce((m,b)=>{const k=`${fmt(b.L)} × ${fmt(b.W)}`;m[k]=(m[k]||0)+1;return m},{})).map(([k,n])=>`${n} × ${k} ${uLabel()}`).join(', ');
+ const today=fmtDate();
+
+ let out=`<div id="arrangement" class="pr"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="grainPat" width="600" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="600" y2="3" stroke="#000" stroke-opacity=".10" stroke-width=".8"/></pattern></defs></svg><div class="printhead"><h2>Board cutting layout report</h2><div data-jobdiv style="font-size:15px;font-weight:700;margin:2px 0 4px" ${jobNameVal()?'':'hidden'}>${safe(jobNameVal())}</div><div class="small">${today} · Stock: ${stockSummary} · Saw kerf ${fmt(K)} ${uLabel()} · Grain: ${layoutState.grain==='length'?'along sheet length':'none'} · Arrangement ${layoutState.optionNumber} of ${layoutState.optionTotal} · ${pieces.length} pieces${hasEdge?`, ${edgedCount} with edging`:''}</div></div>
+ <p class="notice pr" style="margin:8px 0 0"><b>Note.</b> ${CUT_NOTE}</p>
+ <div class="noprint small" style="margin:6px 0"><label for="cutPrefSel">Cut order preference</label> <select id="cutPrefSel" style="width:auto"><option value="auto"${cutPref==='auto'?' selected':''}>Automatic</option><option value="length"${cutPref==='length'?' selected':''}>Lengthwise cuts first (along the sheet length)</option><option value="cross"${cutPref==='cross'?' selected':''}>Crosswise cuts first (across the sheet width)</option></select></div>
+ <label class="noprint small" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="showCutsChk" ${showCuts?'checked':''} style="width:auto"> Show numbered cut lines on the drawings</label>
+ <label class="noprint small" style="display:flex;gap:8px;align-items:center;margin:6px 0">Sheet drawing <select id="drawOrientSel" style="width:auto"><option value="auto" ${drawOrient==='auto'?'selected':''}>Automatic (upright on phones)</option><option value="portrait" ${drawOrient==='portrait'?'selected':''}>Upright (long side down)</option><option value="landscape" ${drawOrient==='landscape'?'selected':''}>Wide (long side across)</option></select></label>
+ <div class="noprint small" style="display:flex;gap:8px;align-items:center;margin:6px 0">Drawing zoom <button type="button" class="secondary" id="zoomOut" style="width:auto;padding:6px 14px" aria-label="Zoom out">&minus;</button><b id="zoomVal" style="min-width:44px;text-align:center">${Math.round(drawZoom*100)}%</b><button type="button" class="secondary" id="zoomIn" style="width:auto;padding:6px 14px" aria-label="Zoom in">+</button><span class="muted">scroll the drawing sideways when zoomed</span></div>
+ <label class="noprint small" style="display:flex;gap:8px;align-items:center;margin:6px 0">Labels on panels <select id="labelModeSel" style="width:auto"><option value="both" ${labelMode==='both'?'selected':''}>ID and sizes</option><option value="ids" ${labelMode==='ids'?'selected':''}>IDs only</option><option value="sizes" ${labelMode==='sizes'?'selected':''}>Sizes only</option></select></label>
+ <label class="noprint small" style="display:flex;gap:8px;align-items:center;margin:6px 0">Label size <select id="labelScaleSel" style="width:auto"><option value="0.8" ${labelScale===0.8?'selected':''}>Small</option><option value="1" ${labelScale===1?'selected':''}>Normal</option><option value="1.3" ${labelScale===1.3?'selected':''}>Large</option><option value="1.7" ${labelScale===1.7?'selected':''}>Extra large</option></select></label>
+ <h2 class="noprint" style="margin-top:18px">Cutting layouts<span data-jobsfx>${jobNameVal()?` · ${safe(jobNameVal())}`:''}</span></h2>
+ <p class="notice noprint">${safe(layoutState.statusMsg||'')} ${left.length?'<b class="bad">'+left.length+' piece(s) not allocated.</b>':'All pieces allocated.'} Tap a piece to select it for manual adjustment.</p>
+ <div class="floatnav noprint"><div class="navpill"><button id="prevOpt" aria-label="Previous arrangement" title="Previous arrangement" ${layoutState.optionTotal<2?'disabled':''}>◀</button><span>${layoutState.optionNumber} / ${layoutState.optionTotal}</span><button id="nextOpt" aria-label="Next arrangement" title="Next arrangement" ${layoutState.optionTotal<2?'disabled':''}>▶</button></div></div>
+ <div class="boards">`;
+ const unusedSheets=[];
+ for(const b of boards){
+  if(!b.placed.length){unusedSheets.push(b);continue}
+  const svgW=600,T=useT(b),dw=T?svgW*b.W/b.L:svgW,dh=T?svgW:svgW*b.W/b.L,MR=38,MB=32,st=sheetStats(b),sm=smallOnScreen(b);
+  out+=`<div class="board"><h3>Stock sheet ${b.n} · ${fmt(b.L)} × ${fmt(b.W)} ${uLabel()} · ${b.placed.length} pieces${layoutState.grain==='length'?' · grain ↔':''}</h3><p class="small sheetstats" style="margin:0 0 6px">Utilisation <b>${st.util.toFixed(1)}%</b> · Largest offcut <b>${offcutTxt(st.off)}</b></p><div class="zoomwrap"><svg class="canvas" style="width:${drawZoom*100}%;max-width:none" viewBox="0 0 ${dw+MR} ${dh+MB}" role="img" aria-label="Cutting layout for sheet ${b.n}"><rect x="0" y="0" width="${dw}" height="${dh}" fill="#fbfcfd" stroke="#263746"/>`;
+  for(const p of b.placed){
+   const t=TYPES[p.type];let x=p.x/b.L*svgW,y=p.y/b.L*svgW,w=p.pw/b.L*svgW,h=p.ph/b.L*svgW;if(T)[x,y,w,h]=[y,x,h,w];
+   out+=`<g class="piece ${p.id===selectedPieceId?'selected':''}" data-piece="${safe(p.id)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${t.fill}" stroke="${t.stroke}" stroke-width="1.4"/>${layoutState.grain==='length'?`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#grainPat)" pointer-events="none"/>`:''}${edgeMarks(x,y,w,h,p,T)}${pieceText(x,y,w,h,p,T)}${typeBadge(x,y,w,h,p)}</g>`}
+  out+=`${cutLinesSVG(b,buildCutPlan(b,layoutState.K),svgW,T)}${offcutLabelSVG(st.off,b,svgW,T)}${dimLinesSVG(dw,dh,T?b.W:b.L,T?b.L:b.W)}</svg></div>${sm.length?`<p class="small smallkey" style="margin:6px 0 0"><b>Small pieces (not labelled on the drawing):</b> ${safe(smallKeyText(sm,T))}. Position is the top-left corner from the sheet's top-left.</p>`:''}${cutListHTML(buildCutPlan(b,layoutState.K),b)}</div>`}
+ if(unusedSheets.length)out+=`<div class="board noprint" style="grid-column:1/-1"><p class="small" style="margin:0"><b>Not used (empty):</b> ${unusedSheets.map(x=>`Sheet ${x.n} (${fmt(x.L)} × ${fmt(x.W)} ${uLabel()})`).join(', ')}. A piece can be moved onto one of these in the manual adjustment panel below.</p></div>`;
+ out+='</div></div>';
+
+ out+=`<div class="panel pr"><div class="stats"><div class="stat">Required pieces<b>${pieces.length}</b></div><div class="stat">Allocated<b class="ok">${allocated}</b></div><div class="stat">Unallocated<b class="bad">${left.length}</b></div><div class="stat">Sheets used<b>${used} / ${boards.length}</b></div></div>
+ <p class="small">Allocated component area: <b>${areaFmt(area)}</b> · Sheets used: <b>${areaFmt(usedArea)}</b> (of ${areaFmt(allArea)} stock) · Utilisation of sheets used: <b>${util.toFixed(1)}%</b></p>
+ ${(()=>{let n=0,mm=0,skipped=0;boards.filter(x=>x.placed.length).forEach(x=>{const pl=buildCutPlan(x,layoutState.K);if(!pl.ok){skipped++;return}n+=pl.cuts.length;mm+=pl.cuts.reduce((t,ct)=>t+(ct.dir==='V'?ct.R.h:ct.R.w),0)});
+  const waste=Math.max(0,usedArea-area),wp=usedArea?waste/usedArea*100:0;
+  return `<p class="small">Wasted area: <b>${areaFmt(waste)}</b> (<b>${wp.toFixed(1)}%</b> of sheets used) · Total cuts: <b>${n}</b> · Total cut length: <b>${fmt(mm)} ${uLabel()}</b>${skipped?` <span class="muted">(${skipped} sheet(s) excluded: moved by hand, no straight-cut order)</span>`:''}</p>`})()}
+ <div class="board" id="sheetStatsCard" style="margin-top:10px">${statsCardInner()}</div>
+ ${hasEdge?`<p class="small">Edging required: <b>${edgeTxt}</b> across ${edgedCount} piece(s)</p>`:''}
+ <p class="legend">${Object.entries(TYPES).filter(([k])=>pieces.some(p=>p.type===k)).map(([k,t])=>`<span><i style="background:${t.fill};border-color:${t.stroke}"></i>${t.name} (${t.prefix}…)</span>`).join('')}${hasEdge?'<span><i class="edge"></i>Side to be edged (for single-edge pieces, either matching side)</span>':''}</p>
+ ${left.length?(()=>{const u=unallocInfo();return `<div class="redbox"><b>${left.length} piece(s) were not allocated</b> (${areaFmt(u.area)} of material). ${safe(unallocReason())} See the red list below.${u.cand?`<div class="actions noprint"><button id="addSheetFix">＋ Add 1 sheet (${fmt(u.cand.L)} × ${fmt(u.cand.W)} ${uLabel()}) and allocate the unallocated pieces (existing sheets stay unchanged)</button></div>`:''}</div>`})():''}
+ <div class="actions noprint"><button id="printReport">📄 Export PDF</button><button id="printLabels2">🏷 Labels PDF</button><button id="exportXlsx" class="secondary">📊 Export Excel</button><button id="exportCsv" class="secondary">Export parts CSV</button><button id="copyParts" class="secondary">Copy for Excel</button><button class="secondary" id="printReportDlg">Print page</button></div><p class="notice noprint">Export PDF and Labels PDF download a PDF file directly. “Print page” uses your browser’s print window instead.</p></div>${costingHTML()}`;
+
+ if(placed.length){
+  out+=`<div class="panel"><h2>Manual cutting layout adjustment</h2><p class="notice">Choose a piece, then enter its new board and top-left position (in ${uLabel()}), or tap it on a board diagram. The app checks board limits, collisions and ${fmt(K)} ${uLabel()} saw clearance before accepting a change.</p>
+  <div class="editorgrid"><div><label for="editPiece">Selected piece</label><select id="editPiece">${placed.map(p=>`<option value="${safe(p.id)}" ${p.id===selectedPieceId?'selected':''}>${safe(p.id)} · ${fmt(p.l)} × ${fmt(p.w)} · Board ${p.board}</option>`).join('')}</select></div>
+  <div><label for="editBoard">Move to board</label><select id="editBoard">${boards.map(b=>`<option value="${b.n}" ${b.n===selected?.board.n?'selected':''}>Board ${b.n}</option>`).join('')}</select></div>
+  <div><label for="editX">Left position X (${uLabel()})</label><input id="editX" type="number" min="0" step="any" value="${fmt(selected?.piece.x??0)}"></div>
+  <div><label for="editY">Top position Y (${uLabel()})</label><input id="editY" type="number" min="0" step="any" value="${fmt(selected?.piece.y??0)}"></div></div>
+  <div class="actions"><button id="applyMove">Apply move</button><button class="secondary" id="rotatePiece">Rotate 90°</button><button class="secondary" id="undoEdit" ${undoStack.length?'':'disabled'}>Undo</button><button class="secondary" id="redoEdit" ${redoStack.length?'':'disabled'}>Redo</button><button class="secondary" id="resetAuto">Restore automatic layout</button></div>
+  <div class="editorgrid" style="margin-top:10px"><div><label for="swapPiece">Swap position with</label><select id="swapPiece"><option value="">Choose another piece</option>${placed.filter(p=>p.id!==selectedPieceId).map(p=>`<option value="${safe(p.id)}">${safe(p.id)} · ${fmt(p.l)} × ${fmt(p.w)} · Board ${p.board}</option>`).join('')}</select></div><div style="align-self:end"><button id="swapPositions" class="secondary" style="width:100%">Swap positions</button></div></div>
+  <div id="editStatus" class="editstatus ${isError?'error':message?'good':''}">${safe(message||'Tip: X and Y are measured from the top-left corner of each stock board.')}</div></div>`}
+
+ if(left.length)out+=`<div class="panel pr"><h2 class="bad">Unallocated pieces — RED</h2><div class="redbox"><div class="tablewrap"><table><tr><th>ID</th><th>Type</th><th>Size (${uLabel()})</th>${hasEdge?'<th>Edging</th>':''}<th>List row</th></tr>${left.map(p=>`<tr><td>${safe(p.id)}</td><td>${TYPES[p.type].name}</td><td>${fmt(p.l)} × ${fmt(p.w)}</td>${hasEdge?`<td>${edgeLabel(p.edge.join(','))}</td>`:''}<td>${p.entry}</td></tr>`).join('')}</table></div></div></div>`;
+
+ out+=`<div class="panel pr"><h2>Component list</h2><div class="tablewrap"><table><tr><th>ID(s)</th><th>Type</th><th>Length (${uLabel()})</th><th>Width (${uLabel()})</th><th>Qty</th>${hasEdge?'<th>Edging</th>':''}</tr>${rows.map(r=>{const ids=pieces.filter(p=>p.entry===r[5]).map(p=>p.id);return `<tr><td><b>${ids.length>1?ids[0]+' – '+ids[ids.length-1]:ids[0]}</b></td><td>${TYPES[r[3]].name}</td><td>${fmt(r[0])}</td><td>${fmt(r[1])}</td><td>${r[2]}</td>${hasEdge?`<td>${r[4]==='0,0'?'—':'<b>'+edgeName(r[4])+'</b>'}</td>`:''}</tr>`}).join('')}</table></div><p class="notice">${hasEdge?'Long = the Length side, Short = the Width side. ':''}Every piece has its own ID, which matches the diagrams and the workshop labels.</p>
+ <p class="warn">This is a first-fit guillotine-style heuristic, not a proven global optimum or machine-ready cut sequence. Confirm the final arrangement and saw sequence in the workshop before production.</p></div>`;
+
+ out+=`<div class="panel pl" id="labelsPanel"><div class="noprint"><h2>Workshop labels</h2><p class="notice">One label per piece (${pieces.length} in total) showing ID, type, size, edging and board. Labels follow the current layout, including manual changes.</p><div class="actions" style="margin-bottom:12px"><button id="printLabels">📄 Download labels PDF</button><button class="secondary" id="printLabelsDlg">Print labels</button></div></div><div class="labels">${labelsHTML()}</div></div>`;
+
+ results.innerHTML=out;
+ document.getElementById('inputStatus').textContent=`Optimised ${rows.length} size entries (${pieces.length} total pieces).`;
+
+ document.getElementById('printReport').onclick=exportPdf;document.getElementById('printReportDlg').onclick=()=>doPrint('report');document.getElementById('exportXlsx').onclick=exportXlsx;document.getElementById('exportCsv').onclick=exportCsv;document.getElementById('copyParts').onclick=copyParts;
+ {const cp=document.getElementById('cutPrefSel');if(cp)cp.onchange=()=>{cutPref=cp.value;renderLayout()}}
+ {const cc=document.getElementById('showCutsChk');if(cc)cc.onchange=()=>{showCuts=cc.checked;renderLayout()}}
+ bindStatsCard();
+ {const od=document.getElementById('drawOrientSel');if(od)od.onchange=()=>{drawOrient=od.value;renderLayout()}}
+ {const zi=document.getElementById('zoomIn'),zo=document.getElementById('zoomOut'),zv=document.getElementById('zoomVal');
+  const setZ=d=>{const i=Math.max(0,Math.min(ZOOMS.length-1,ZOOMS.indexOf(drawZoom)+d));drawZoom=ZOOMS[i];
+   document.querySelectorAll('#arrangement .canvas').forEach(sv=>{sv.style.width=(drawZoom*100)+'%'});if(zv)zv.textContent=Math.round(drawZoom*100)+'%'};
+  if(zi)zi.onclick=()=>setZ(1);if(zo)zo.onclick=()=>setZ(-1)}
+ {const lm=document.getElementById('labelModeSel');if(lm)lm.onchange=()=>{labelMode=lm.value;renderLayout()}}
+ {const ls=document.getElementById('labelScaleSel');if(ls)ls.onchange=()=>{labelScale=Number(ls.value)||1;renderLayout()}}
+ document.getElementById('printLabels').onclick=document.getElementById('printLabels2').onclick=exportLabelsPdf;document.getElementById('printLabelsDlg').onclick=()=>doPrint('labels');
+ const fixBtn=document.getElementById('addSheetFix');if(fixBtn)fixBtn.onclick=addSheetFix;
+ document.getElementById('prevOpt').onclick=()=>stepOption(-1);
+ document.getElementById('nextOpt').onclick=()=>stepOption(1);
+ const pieceSel=document.getElementById('editPiece');
+ if(pieceSel){
+  pieceSel.onchange=()=>{selectedPieceId=pieceSel.value;renderLayout()};
+  document.getElementById('applyMove').onclick=()=>{
+   const xs=document.getElementById('editX').value,ys=document.getElementById('editY').value,x=toMM(xs),y=toMM(ys),bn=Number(document.getElementById('editBoard').value),found=findPiece(selectedPieceId);
+   if(!found||xs===''||ys===''||!isFinite(x)||!isFinite(y)||x<0||y<0){renderLayout('Enter X and Y positions of zero or more.',true);return}
+   remember();found.board.placed=found.board.placed.filter(p=>p.id!==selectedPieceId);layoutState.boards[bn-1].placed.push({...found.piece,x,y});
+   const err=validateBoards();if(err){layoutState.boards=undoStack.pop();renderLayout(err,true);return}
+   renderLayout('Move applied successfully.')};
+  document.getElementById('rotatePiece').onclick=()=>{
+   const f=findPiece(selectedPieceId);if(!f)return;if(layoutState.grain==='length'){renderLayout('Rotation is switched off in grain mode: the Length side must run along the sheet length.',true);return}remember();
+   [f.piece.pw,f.piece.ph]=[f.piece.ph,f.piece.pw];f.piece.rot=!f.piece.rot;
+   const err=validateBoards();if(err){layoutState.boards=undoStack.pop();renderLayout(err,true);return}
+   renderLayout('Piece rotated 90° successfully.')};
+  document.getElementById('swapPositions').onclick=()=>{
+   const otherId=document.getElementById('swapPiece').value,a=findPiece(selectedPieceId),b=findPiece(otherId);
+   if(!a||!b){renderLayout('Choose another piece to swap with.',true);return}
+   remember();
+   const ax=a.piece.x,ay=a.piece.y,an=a.board.n,bx=b.piece.x,by=b.piece.y,bn=b.board.n;
+   a.board.placed=a.board.placed.filter(p=>p.id!==selectedPieceId);b.board.placed=b.board.placed.filter(p=>p.id!==otherId);
+   layoutState.boards[bn-1].placed.push({...a.piece,x:bx,y:by});layoutState.boards[an-1].placed.push({...b.piece,x:ax,y:ay});
+   const err=validateBoards();if(err){layoutState.boards=undoStack.pop();renderLayout(err,true);return}
+   renderLayout(`Positions of ${selectedPieceId} and ${otherId} swapped.`)};
+  document.getElementById('undoEdit').onclick=()=>{if(!undoStack.length)return;redoStack.push(snapshot());layoutState.boards=undoStack.pop();renderLayout('Last adjustment undone.')};
+  document.getElementById('redoEdit').onclick=()=>{if(!redoStack.length)return;undoStack.push(snapshot());layoutState.boards=redoStack.pop();renderLayout('Adjustment restored.')};
+  document.getElementById('resetAuto').onclick=()=>{if(!confirmDiscardEdits('Restoring the automatic layout'))return;layoutState.boards=JSON.parse(JSON.stringify(layoutState.autoBoards));undoStack=[];redoStack=[];renderLayout('Automatic arrangement restored.')};
+ }
+ document.querySelectorAll('[data-piece]').forEach(el=>el.addEventListener('click',()=>{selectedPieceId=el.getAttribute('data-piece');renderLayout()}));
+}
+const STALE_WARN='WARNING: the cutting list or settings were changed after this layout was made, so this shows the OLD layout. Press Optimise and export again.';
+function isStale(){const el=document.getElementById('stale');return !!el&&!el.hidden}
+function staleGuard(){return !isStale()||confirm('The cutting list or settings have changed since this layout was made, so this export would show the OLD layout.\n\nPress Cancel, then tap Optimise to update it. Press OK to export the old layout anyway.')}
+window.addEventListener('beforeprint',()=>document.querySelectorAll('details.cutseq').forEach(d=>d.open=true));
+function doPrint(mode){
+ if(!staleGuard())return;
+ document.body.classList.add('mode-'+mode);
+ const done=()=>{document.body.classList.remove('mode-'+mode);window.removeEventListener('afterprint',done)};
+ window.addEventListener('afterprint',done);window.print()}
+
+/* ---------- Optimiser: first-fit guillotine heuristic, now with mixed sheet sizes ---------- */
+function makeCandidate(base,sheets,K,variant,allowRot){
+ let pieces=base.map(p=>({...p}));
+ const rnd=(()=>{let seed=(variant+1)*7919;return()=>{seed=(seed*9301+49297)%233280;return seed/233280}})();
+ const sortMode=variant%8,scoreMode=variant%5,splitMode=variant%6;
+ const keys=[p=>p.l*p.w,p=>Math.max(p.l,p.w),p=>Math.min(p.l,p.w),p=>p.l+p.w,p=>p.l,p=>p.w,p=>-p.l*p.w,p=>-Math.max(p.l,p.w)];
+ const noise=variant>=120?0.05+0.35*rnd():0;
+ const kf=keys[sortMode];
+ pieces.forEach(p=>{p._k=kf(p)*(1+noise*(rnd()-.5)*2)});
+ pieces.sort((a,b)=>b._k-a._k);
+ const boards=sheets.map((s,i)=>({n:i+1,L:s.L,W:s.W,free:[{x:0,y:0,w:s.L,h:s.W}],placed:[]})),left=[];
+ for(const p of pieces){
+  let best=null;
+  for(const b of boards)for(let fi=0;fi<b.free.length;fi++){
+   const f=b.free[fi];
+   for(const rot of (allowRot?[false,true]:[false])){
+    const pw=rot?p.w:p.l,ph=rot?p.l:p.w;
+    if(pw<=f.w+1e-9&&ph<=f.h+1e-9){
+     const waste=f.w*f.h-pw*ph,short=Math.min(f.w-pw,f.h-ph),long=Math.max(f.w-pw,f.h-ph);
+     let score;
+     switch(scoreMode){case 0:score=waste+short*.01;break;case 1:score=short*100+long;break;case 2:score=waste+long*.02;break;case 3:score=(f.w-pw)+(f.h-ph)+waste*.0001;break;default:score=waste+short*.02+rnd()*.5;}
+     score+=b.n*1e12+fi*.000001; /* fill sheets in order: earlier sheets take pieces first, spare room collects on the last sheet */
+     if(!best||score<best.score)best={b,fi,f,rot,pw,ph,score};}}}
+  if(!best){left.push(p);continue}
+  const {b,fi,f,rot,pw,ph}=best;b.free.splice(fi,1);b.placed.push({...p,x:f.x,y:f.y,pw,ph,rot});
+  const rw=f.w-pw-K,rh=f.h-ph-K;
+  // choose guillotine split: A = right strip full height, B = bottom strip full width
+  let useA;
+  switch(splitMode){
+   case 0:useA=true;break;
+   case 1:useA=false;break;
+   case 2:useA=(f.w-pw)<(f.h-ph);break;   // split along shorter leftover axis
+   case 3:useA=(f.w-pw)>=(f.h-ph);break;  // split along longer leftover axis
+   case 4:{const aMax=Math.max(Math.max(rw,0)*f.h,Math.max(rh,0)*pw),bMax=Math.max(Math.max(rw,0)*ph,Math.max(rh,0)*f.w);useA=aMax>=bMax;break}
+   default:{const aMax=Math.max(Math.max(rw,0)*f.h,Math.max(rh,0)*pw),bMax=Math.max(Math.max(rw,0)*ph,Math.max(rh,0)*f.w);useA=aMax<bMax}}
+  if(useA){
+   if(rw>0)b.free.push({x:f.x+pw+K,y:f.y,w:rw,h:f.h});
+   if(rh>0)b.free.push({x:f.x,y:f.y+ph+K,w:pw,h:rh});
+  }else{
+   if(rw>0)b.free.push({x:f.x+pw+K,y:f.y,w:rw,h:ph});
+   if(rh>0)b.free.push({x:f.x,y:f.y+ph+K,w:f.w,h:rh});
+  }
+ }
+ /* Tidy the emptiest used sheet: repack its pieces in lengthwise strips so its free space is ONE big offcut
+    rather than many small ones. Kept only if every piece still fits and the largest offcut gets bigger. */
+ {const used=boards.filter(b=>b.placed.length);
+  if(used.length>1||(used.length===1&&left.length===0)){
+   const area=b=>b.placed.reduce((t,p)=>t+p.pw*p.ph,0),last=used.reduce((m,b)=>area(b)<area(m)?b:m,used[0]);
+   const res=packLeftoversLengthwise(last.placed,last.L,last.W,K,allowRot);
+   if(res&&!res.left.length&&res.placed.length===last.placed.length){
+    const cur=largestOffcut(last,K).area,nw=largestOffcut({L:last.L,W:last.W,placed:res.placed},K).area;
+    if(nw>cur+1e-6){last.placed=res.placed;last.free=[]}}}}
+ return {boards,left};
+}
+function candidateSignature(c){return c.boards.map(b=>b.placed.map(p=>`${p.id}:${p.x},${p.y},${p.pw},${p.ph}`).sort().join('|')).join('||')+'#'+c.left.map(p=>p.id).sort().join(',')}
+function candidateQuality(c){
+ const ub=c.boards.filter(b=>b.placed.length);
+ /* Tie-breaker: among arrangements using the same sheets, prefer the one that packs sheets fullest
+    (sum of squared placed areas is larger) so the spare room collects on one sheet as a big offcut. */
+ const conc=-ub.reduce((s,b)=>{const a=b.placed.reduce((t,p)=>t+p.pw*p.ph,0);return s+a*a},0);
+ /* Priority: the first two entries (pieces left out, sheet area used) are the same in every mode, so a priority can never
+    cost extra sheets or leave pieces out; it only decides between arrangements that are equal on those two. */
+ const base=[c.left.length,ub.reduce((s,b)=>s+b.L*b.W,0)],free=ub.reduce((sum,b)=>sum+b.free.reduce((z,f)=>z+f.w*f.h,0),0),mode=(document.getElementById('prioSel')||{}).value||'waste';
+ if(mode==='cuts'){if(c._cuts===undefined)c._cuts=ub.reduce((n,b)=>{const pl=buildCutPlan(b,qualityK);return n+(pl.ok?pl.cuts.length:9999)},0);return [...base,c._cuts,conc,free]}
+ if(mode==='offcut'){if(c._off===undefined)c._off=ub.reduce((m,b)=>Math.max(m,largestOffcut(b,qualityK).area),0);return [...base,-c._off,conc,free]}
+ return [...base,conc,free]}
+let qualityK=3;
+
+/* ---------- Optimise / step through arrangements ---------- */
+/* ---------- Extended search (local search). Runs ONLY when the normal result leaves pieces out or uses more sheets than
+   the material area needs, and its result is used ONLY if it is strictly better (fewer pieces left out, or less sheet area used). ---------- */
+function searchPack(base,sheets,K,allowRot,budgetMs,LB){
+ let sd=2463534242;const rnd=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
+ const n=base.length,tot=base.reduce((t,p)=>t+p.l*p.w,0);
+ function decode(g){
+  const used=new Uint8Array(n),boards=[];let unplaced=tot;
+  for(let si=0;si<sheets.length&&unplaced>0;si++){
+   const placed=[];
+   (function fill(x,y,w,h){
+    if(w<=0||h<=0)return;
+    for(let oi=0;oi<n;oi++){const i=g.order[oi];if(used[i])continue;const p=base[i];
+     let rot=!!(g.rot[i]&&allowRot);
+     for(let t=0;t<2;t++){
+      const pw=rot?p.w:p.l,ph=rot?p.l:p.w;
+      if(pw<=w+1e-9&&ph<=h+1e-9){
+       used[i]=1;placed.push({i,x,y,pw,ph,rot});unplaced-=pw*ph;
+       const rw=w-pw-K,rh=h-ph-K;
+       if(g.dir[i]){fill(x+pw+K,y,rw,ph);fill(x,y+ph+K,w,rh)}else{fill(x,y+ph+K,pw,rh);fill(x+pw+K,y,rw,h)}
+       return}
+      if(!allowRot)break;rot=!rot}}
+   })(0,0,sheets[si].L,sheets[si].W);
+   if(placed.length)boards.push({si,placed})}
+  return {boards,unplaced}}
+ const cost=r=>{let c=0;for(const b of r.boards){const a=b.placed.reduce((t,q)=>t+q.pw*q.ph,0),sa=sheets[b.si].L*sheets[b.si].W;c+=(a/sa)*(a/sa)}return [r.unplaced,r.boards.length,-c]};
+ const cmp=(a,b)=>{for(let i=0;i<3;i++){if(a[i]<b[i]-1e-9)return -1;if(a[i]>b[i]+1e-9)return 1}return 0};
+ const order0=[...Array(n).keys()].sort((a,b)=>base[b].l*base[b].w-base[a].l*base[a].w);
+ const copy=g=>({order:g.order.slice(),rot:g.rot.slice(),dir:g.dir.slice()});
+ let cur={order:order0,rot:new Array(n).fill(0),dir:new Array(n).fill(0).map(()=>rnd()<.5?1:0)};
+ let curR=decode(cur),curC=cost(curR),best=copy(cur),bestR=curR,bestC=curC,since=0;const t0=Date.now();
+ while(Date.now()-t0<budgetMs){
+  const g=copy(cur),m=rnd();
+  if(m<.4){const a=(rnd()*n)|0,b=(rnd()*n)|0;[g.order[a],g.order[b]]=[g.order[b],g.order[a]]}
+  else if(m<.65){const a=(rnd()*n)|0,b=(rnd()*n)|0;const x=g.order.splice(a,1)[0];g.order.splice(b,0,x)}
+  else if(m<.85){const i=(rnd()*n)|0;g.dir[i]^=1}
+  else{const i=(rnd()*n)|0;g.rot[i]^=1}
+  const r=decode(g),c=cost(r);
+  if(cmp(c,curC)<=0){cur=g;curR=r;curC=c;if(cmp(c,bestC)<0){best=copy(g);bestR=r;bestC=c;since=0}}
+  since++;
+  if(bestC[0]<=1e-9&&bestC[1]<=LB)break;
+  if(since>3000){cur=copy(best);for(let k=0;k<4;k++){const a=(rnd()*n)|0,b=(rnd()*n)|0;[cur.order[a],cur.order[b]]=[cur.order[b],cur.order[a]]}curR=decode(cur);curC=cost(curR);since=0}}
+ const boards=sheets.map((x,i)=>({n:i+1,L:x.L,W:x.W,free:[],placed:[]})),placedIdx=new Set();
+ for(const b of bestR.boards)for(const q of b.placed){boards[b.si].placed.push({...base[q.i],x:q.x,y:q.y,pw:q.pw,ph:q.ph,rot:q.rot});placedIdx.add(q.i)}
+ /* safety: every piece inside its sheet and no two pieces overlapping */
+ for(const b of boards){for(let a=0;a<b.placed.length;a++){const p=b.placed[a];
+   if(p.x<-1e-6||p.y<-1e-6||p.x+p.pw>b.L+1e-6||p.y+p.ph>b.W+1e-6)return null;
+   for(let c=a+1;c<b.placed.length;c++){const q=b.placed[c];if(p.x<q.x+q.pw-1e-6&&q.x<p.x+p.pw-1e-6&&p.y<q.y+q.ph-1e-6&&q.y<p.y+p.ph-1e-6)return null}}}
+ return {boards,left:base.filter((p,i)=>!placedIdx.has(i))}}
+function optimize(scroll=false){
+ try{
+  const rows=getPieceRows(),stock=getStockRows(),K=getMM(kerfEl),grain=document.getElementById('grainSel').value,allowRot=grain==='none';qualityK=K;
+  if(!(K>=0))throw Error('Enter a valid saw kerf (zero or more).');
+  const sheets=[];stock.forEach(([L,W,q])=>{for(let i=0;i<q;i++)sheets.push({L,W})});
+  const pieces=buildPieces(rows);
+  const unique=new Map();
+  const NV=Math.min(600,Math.max(240,Math.round(30000/Math.max(1,pieces.length))));
+  for(let v=0;v<NV;v++){const c=makeCandidate(pieces,sheets,K,v,allowRot),sig=candidateSignature(c);if(!unique.has(sig))unique.set(sig,c)}
+  const sortOpts=()=>[...unique.values()].sort((a,b)=>{const qa=candidateQuality(a),qb=candidateQuality(b);for(let i=0;i<qa.length;i++)if(qa[i]!==qb[i])return qa[i]-qb[i];return 0});
+  let sorted=sortOpts(),extNote='';
+  {/* Extended search: only if the normal result is not already as good as the material area allows */
+   const top=sorted[0],topUsed=top?top.boards.filter(x=>x.placed.length).length:0;
+   const totA=pieces.reduce((t,p)=>t+p.l*p.w,0);let LB=0,acc=0;for(const sh of sheets){if(acc>=totA)break;acc+=sh.L*sh.W;LB++}
+   if(top&&pieces.length>1&&(top.left.length>0||topUsed>LB)){
+    try{const ext=searchPack(pieces,sheets,K,allowRot,Math.min(1500,300+pieces.length*15),LB);
+     if(ext){const qe=candidateQuality(ext),qt=candidateQuality(top);
+      if(qe[0]<qt[0]||(qe[0]===qt[0]&&qe[1]<qt[1])){unique.set(candidateSignature(ext),ext);sorted=sortOpts();extNote=' Extended search improved the result.'}}}catch(e){}}}
+  optimizationOptions=sorted.slice(0,10);
+  if(!optimizationOptions.length)throw Error('No valid arrangement could be generated. Check the cutting list and stock sheets.');
+  optConfig={K,rows,pieces,grain};optionIndex=0;
+  showOption(`Generated ${optimizationOptions.length} arrangement option(s); best-scoring shown first.${extNote}`);
+  if(scroll)requestAnimationFrame(()=>{
+   const a=document.getElementById('arrangement');if(!a)return;
+   a.scrollIntoView({behavior:'smooth',block:'start'});
+   a.querySelectorAll('.board').forEach(b=>{b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')})});
+ }catch(e){alert(e.message)}}
+function stepOption(d){
+ if(!confirmDiscardEdits('Switching to another arrangement'))return;
+ if(!optimizationOptions.length){optimize(false);return}
+ const n=optimizationOptions.length;optionIndex=(optionIndex+d+n)%n;showOption('');}
+function showOption(message=''){
+ const c=optimizationOptions[optionIndex],{K,rows,pieces,grain}=optConfig;
+ const ordered=(bs=>{const cl=JSON.parse(JSON.stringify(bs));return [...cl.filter(x=>x.placed.length),...cl.filter(x=>!x.placed.length)].map((x,i)=>({...x,n:i+1}))})(c.boards);
+ layoutState={K,grain,rows,pieces,left:c.left,boards:JSON.parse(JSON.stringify(ordered)),autoBoards:JSON.parse(JSON.stringify(ordered)),optionNumber:optionIndex+1,optionTotal:optimizationOptions.length,statusMsg:message};
+ selectedPieceId=layoutState.boards.flatMap(b=>b.placed)[0]?.id||null;undoStack=[];redoStack=[];
+ document.getElementById('stale').hidden=true;renderLayout();}
+function inputsChanged(){optimizationOptions=[];document.getElementById('stale').hidden=!layoutState}
+
+/* ---------- Wiring ---------- */
+document.getElementById('loadJali').onclick=()=>{if(!confirmReplaceList('The example job'))return;loadPieceRows(jaliRows);inputsChanged();document.getElementById('inputStatus').textContent='Example job loaded. Press Optimise to see the cutting layouts.'};
+document.getElementById('clearList').onclick=()=>{const n=filledRows(body).length;if(n&&!confirm(`Clear all ${n} size${n===1?'':'s'} from the cutting list? The current layout is removed too.\n\nTip: use Save job first if you may need it again.`))return;const snap=readRows(body,true);loadPieceRows([]);optimizationOptions=[];layoutState=null;results.innerHTML='';document.getElementById('stale').hidden=true;document.getElementById('inputStatus').textContent='Cutting list cleared.';
+ if(n)undoToast(`Cutting list cleared (${n} size${n===1?'':'s'}).`,()=>{if(!confirmReplaceList('Undo'))return;loadPieceRows(snap);inputsChanged();document.getElementById('inputStatus').textContent=`Cutting list restored (${n} size${n===1?'':'s'}).${'' } Press Optimise to update the layout.`},10000)};
+/* After "Add 1 sheet", Optimise must NOT reshuffle the sheets already set out: keep the layout as it is.
+   Any change to the list or settings (stale) makes Optimise run a full re-optimisation again. */
+function keepLayoutAfterFix(){
+ if(!layoutState||!layoutState.fixApplied||isStale())return false;
+ toast('Layout kept: the added sheet holds the previously unallocated pieces and the other sheets are unchanged. Change the list or settings, then press Optimise, to re-optimise everything.',7000);
+ const a=document.getElementById('arrangement');
+ if(a){a.scrollIntoView({behavior:'smooth',block:'start'});a.querySelectorAll('.board').forEach(b=>{b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')})}
+ return true}
+document.getElementById('optimize').onclick=()=>{if(keepLayoutAfterFix())return;if(!confirmDiscardEdits('Optimising again'))return;optimize(true)};
+kerfEl.addEventListener('input',inputsChanged);document.getElementById('grainSel').addEventListener('change',inputsChanged);document.getElementById('prioSel').addEventListener('change',inputsChanged);
+document.getElementById('downloadCsv').onclick=()=>{try{downloadBlob('cutting-list.csv',new Blob(['\uFEFF'+csvText(listTable())],{type:'text/csv'}))}catch(e){alert(e.message)}};
+document.getElementById('downloadXlsxList').onclick=()=>{try{downloadBlob('cutting-list.xlsx',buildXlsx([{name:'Cutting list',rows:listTable()}]))}catch(e){alert(e.message)}};
+document.getElementById('pasteBtn').onclick=()=>{const b=document.getElementById('pasteBox');b.hidden=!b.hidden;if(!b.hidden)document.getElementById('pasteText').focus()};
+document.getElementById('pasteCancel').onclick=()=>{document.getElementById('pasteBox').hidden=true};
+document.getElementById('pasteGo').onclick=()=>{try{
+ const data=parseCSV(document.getElementById('pasteText').value);
+ if(!data.length)throw Error('No rows found. Include a heading row with Length, Width and Qty.');
+ if(!confirmReplaceList('The pasted list')||!confirmDiscardEdits('Importing a new list'))return;
+ loadPieceRows(data);inputsChanged();layoutState=null;results.innerHTML='';document.getElementById('stale').hidden=true;document.getElementById('pasteBox').hidden=true;document.getElementById('pasteText').value='';
+ document.getElementById('inputStatus').textContent=`Imported ${data.length} size entries from pasted text (sizes read as ${uLabel()}).${data.notes&&data.notes.length?' Sections: '+data.notes.join('; ')+'.':''}`}catch(e){alert(e.message)}};
+document.getElementById('fileInput').addEventListener('change',async ev=>{
+ const f=ev.target.files[0];if(!f)return;
+ try{
+  let data;const ln=f.name.toLowerCase();
+  if(ln.endsWith('.xlsx')||ln.endsWith('.xlsm'))data=parseGrid(await xlsxToGrid(await f.arrayBuffer()));
+  else if(ln.endsWith('.xls'))data=parseGrid(xlsToGrid(await f.arrayBuffer()));
+  else data=parseCSV(await f.text());
+  if(!data.length)throw Error('No rows with valid Length, Width and Qty columns were found.');
+  if(!confirmReplaceList('Importing this file')||!confirmDiscardEdits('Importing a new list'))return;
+  loadPieceRows(data);inputsChanged();layoutState=null;results.innerHTML='';document.getElementById('stale').hidden=true;
+  document.getElementById('inputStatus').textContent=`Imported ${data.length} size entries from ${f.name} (sizes read as ${uLabel()}).${data.notes&&data.notes.length?' Sections: '+data.notes.join('; ')+'.':''}`;
+ }catch(e){alert(e.message)}finally{ev.target.value=''}});
+function norm(v){return String(v??'').trim().toLowerCase().replace(/[^a-z]/g,'')}
+function typeFromText(v){const s=norm(v);if(s.includes('drawer')||s==='df')return 'drawer';if(s.includes('door')||s==='d')return 'door';return 'panel'}
+function typeFromRow(row,cols){let hit='panel';for(const i of cols){const s=norm(row[i]);if(s.includes('drawer')||s==='df')return 'drawer';if(s.includes('door')||s==='d')hit='door'}return hit}
+function parseGrid(grid){
+ if(!grid.length)return[];
+ const isL=x=>x==='len'||x.startsWith('length'),isW=x=>x==='wid'||x.startsWith('width');
+ const headerAt=grid.findIndex(row=>row.some(v=>isL(norm(v)))&&row.some(v=>isW(norm(v))));
+ if(headerAt<0)throw Error('Could not find column headings for Length and Width. Add headings: Length, Width, Qty (and optionally Type, Edging).');
+ const h=grid[headerAt].map(norm),li=h.findIndex(isL),wi=h.findIndex(isW);
+ let qi=h.findIndex(x=>x==='qty'||x.startsWith('quant'));if(qi<0)qi=2;
+ const dcols=h.map((x,i)=>['type','componenttype','component','description','desc','name','part','partname','item','label','notes','note'].includes(x)?i:-1).filter(i=>i>=0),ei=h.findIndex(x=>x.startsWith('edg'));
+ const out=[],notes=[];let sec=null,skipping=false,cur=null;
+ const endNote=()=>{if(cur&&cur.n){const r=cur.n+(cur.n===1?' row':' rows');notes.push(cur.skip?`ignored “${cur.label}” (${r})`:`${cur.label}: ${r}`)};cur=null};
+ for(const row of grid.slice(headerAt+1)){
+  const l=num(row[li]),w=num(row[wi]),q=num(row[qi]||1);
+  if(!(l>0)&&!(w>0)){
+   /* A row with text but no sizes is a section heading: it sets the type/edging for the rows beneath it */
+   const txt=row.find(v=>String(v??'').trim()!==''&&!(num(v)>0));
+   if(txt!==undefined){endNote();const h=headingInfo(txt);skipping=!!h.skip;sec=h.skip?null:h;cur={label:String(txt).trim(),n:0,skip:!!h.skip}}
+   continue}
+  if(skipping){if(cur)cur.n++;continue}
+  if(l>0&&w>0&&q>0){let t=typeFromRow(row,dcols);if(t==='panel'&&sec)t=sec.type;
+   const raw=ei>=0?String(row[ei]??'').trim():'';
+   const e=raw?parseEdge(raw):(sec&&sec.edge!==null?sec.edge:(t==='panel'?'0,0':'2,2'));
+   out.push([toMM(l),toMM(w),Math.round(q),t,e]);if(cur)cur.n++}}
+ endNote();out.notes=notes;return out}
+/* Section headings such as "Doors", "Drawer Faces", "Cut and edge 1 L", "Masonite…" */
+function headingInfo(text){
+ const s=String(text).toLowerCase(),n=norm(text);
+ if(n.includes('masonite')||n.includes('hardboard'))return {skip:true};
+ const type=n.includes('drawer')?'drawer':n.includes('door')?'door':'panel';
+ let edge=null;const m=s.match(/edg\w*\s*(.*)$/);
+ if(/\bno\s+edg|unedged|not\s+edged/.test(s))edge='0,0';
+ else if(m&&m[1].trim())edge=parseEdge(m[1]);
+ else if(/all\s*round/.test(s))edge='2,2';
+ return {type,edge}}
+function num(v){return typeof v==='number'?v:Number(String(v).replace(/\s/g,'').replace(',','.'))}
+function parseDelimited(txt){
+ txt=txt.replace(/^\uFEFF/,'');
+ const first=txt.split(/\r?\n/).find(l=>l.trim())||'',count=ch=>first.split(ch).length-1,delim=[',',';','\t'].sort((a,b)=>count(b)-count(a))[0];
+ const rows=[];let row=[],cur='',q=false;
+ const endRow=()=>{row.push(cur);cur='';if(row.some(x=>x.trim()!==''))rows.push(row.map(x=>x.trim()));row=[]};
+ for(let i=0;i<txt.length;i++){const ch=txt[i];
+  if(q){if(ch==='"'){if(txt[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+  else if(ch==='"')q=true;
+  else if(ch===delim){row.push(cur);cur=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;endRow()}
+  else cur+=ch}
+ endRow();return rows}
+function parseCSV(txt){return parseGrid(parseDelimited(txt))}
+
+/* ---------- Costing ---------- */
+const CURRENCIES=[['ZAR','South African Rand (R)'],['USD','US Dollar ($)'],['EUR','Euro (€)'],['GBP','British Pound (£)'],['AUD','Australian Dollar'],['CAD','Canadian Dollar'],['NZD','New Zealand Dollar'],['NAD','Namibian Dollar'],['BWP','Botswana Pula'],['ZMW','Zambian Kwacha'],['KES','Kenyan Shilling'],['NGN','Nigerian Naira'],['GHS','Ghanaian Cedi'],['INR','Indian Rupee'],['AED','UAE Dirham'],['SAR','Saudi Riyal'],['CNY','Chinese Yuan'],['JPY','Japanese Yen'],['SGD','Singapore Dollar'],['BRL','Brazilian Real'],['MXN','Mexican Peso']];
+const curEl=document.getElementById('cur'),grainSel=document.getElementById('grainSel'),edgePriceEl=document.getElementById('edgePrice'),edgePerEl=document.getElementById('edgePerUnit'),edgeWasteEl=document.getElementById('edgeWaste');
+curEl.innerHTML=CURRENCIES.map(([c,n])=>`<option value="${c}">${c} · ${n}</option>`).join('');
+const money=x=>{try{return new Intl.NumberFormat('en',{style:'currency',currency:curEl.value}).format(x)}catch(e){return curEl.value+' '+x.toFixed(2)}};
+let sheetPriceMap={};
+function refreshSheetPrices(){
+ const box=document.getElementById('sheetPrices');let stock;
+ try{stock=getStockRows()}catch(e){stock=[...stockBody.rows].filter(r=>!isBlank(r)).map(r=>[getMM(r.querySelector('.len')),getMM(r.querySelector('.wid'))]).filter(r=>r[0]>0&&r[1]>0)}
+ const keys=[...new Map(stock.map(r=>[`${r[0]}x${r[1]}`,r])).entries()];
+ box.innerHTML=keys.map(([k,r])=>`<div class="field"><label>Price per ${fmt(r[0])} × ${fmt(r[1])} ${uLabel()} sheet</label><input type="number" min="0" step="any" class="sheetPrice" data-key="${k}" value="${sheetPriceMap[k]??''}" placeholder="0.00"></div>`).join('')||'<p class="notice">Add stock sheets above.</p>'}
+function costingChanged(){if(layoutState)renderLayout()}
+document.getElementById('sheetPrices').addEventListener('input',e=>{if(e.target.dataset.key){sheetPriceMap[e.target.dataset.key]=e.target.value;costingChanged()}});
+const cutPriceEl=document.getElementById('cutPrice'),cutPerEl=document.getElementById('cutPerUnit');
+[curEl,edgePriceEl,edgePerEl,edgeWasteEl,cutPriceEl,cutPerEl].forEach(el=>{el.addEventListener('input',costingChanged);el.addEventListener('change',costingChanged)});
+function lenTxt(mm){return unit==='in'?(mm/304.8).toFixed(1)+' ft':(mm/1000).toFixed(2)+' m'}
+function computeCosting(){
+ const {pieces,boards}=layoutState;
+ const price=Number(edgePriceEl.value)||0,perMM=price/(edgePerEl.value==='ft'?304.8:1000),waste=Number(edgeWasteEl.value)||0,f=1+waste/100;
+ const byType={};for(const k in TYPES)byType[k]=0;
+ pieces.forEach(p=>{byType[p.type]+=p.edge[0]*p.l+p.edge[1]*p.w});
+ const lenMM=Object.values(byType).reduce((a,b)=>a+b,0),edgeCost=lenMM*f*perMM;
+ const rowList=(layoutState.rows||[]).map(r=>{const pe=parseEdgePair(r[4]),mm=r[2]*(pe[0]*r[0]+pe[1]*r[1]);return {row:r[5],type:r[3],l:r[0],w:r[1],q:r[2],edge:r[4],mm,cost:mm*f*perMM}}).filter(x=>x.mm>0);
+ const sheets={};boards.filter(b=>b.placed.length).forEach(b=>{const k=`${b.L}x${b.W}`;(sheets[k]=sheets[k]||{L:b.L,W:b.W,n:0,price:Number(sheetPriceMap[k])||0}).n++});
+ const sheetList=Object.values(sheets),sheetCost=sheetList.reduce((s,x)=>s+x.n*x.price,0);
+ /* Cutting charge: total length of every saw cut in the straight-cut sequence (V cut runs the height of the part being cut, H cut its width) */
+ const cutPrice=Number(cutPriceEl.value)||0,cutPerMM=cutPrice/(cutPerEl.value==='ft'?304.8:1000),cutBoards=[],cutSkipped=[];let cutMM=0,cutN=0;
+ if(cutPrice>0)boards.filter(b=>b.placed.length).forEach(b=>{const pl=buildCutPlan(b,layoutState.K);if(!pl.ok){cutSkipped.push(b.n);return}
+  const mm=pl.cuts.reduce((a,ct)=>a+(ct.dir==='V'?ct.R.h:ct.R.w),0);cutMM+=mm;cutN+=pl.cuts.length;cutBoards.push({n:b.n,cuts:pl.cuts.length,mm,cost:mm*cutPerMM})});
+ const cutCost=cutMM*cutPerMM;
+ return {price,perMM,waste,f,byType,rowList,lenMM,edgeCost,sheetList,sheetCost,cutPrice,cutPerMM,cutBoards,cutSkipped,cutMM,cutN,cutCost,total:edgeCost+sheetCost+cutCost,any:price>0||sheetCost>0||cutPrice>0}}
+const costParts=c=>[c.price>0&&'edging',c.sheetCost>0&&'sheets',c.cutPrice>0&&'cutting'].filter(Boolean).join(' + ')||'no prices'
+function costingHTML(){
+ const c=computeCosting();
+ if(!c.any)return `<div class="panel noprint"><h2>Costing</h2><p class="notice">Enter an edging price, a cutting charge and/or sheet prices in the Costing panel above and the costs will appear here.</p></div>`;
+ const typeRows=Object.entries(c.byType).filter(([k,v])=>v>0).map(([k,v])=>`<tr><td>${TYPES[k].name}</td><td>${lenTxt(v)}</td><td>${lenTxt(v*c.f)}</td><td>${money(v*c.f*c.perMM)}</td></tr>`).join('');
+ const edgeTable=c.lenMM>0&&c.price>0?`<h3 class="sub3">Edging</h3><div class="tablewrap"><table><tr><th>Component type</th><th>Edging length</th><th>Incl. ${c.waste}% allowance</th><th>Cost</th></tr>${typeRows}<tr><td><b>Total edging</b></td><td><b>${lenTxt(c.lenMM)}</b></td><td><b>${lenTxt(c.lenMM*c.f)}</b></td><td><b>${money(c.edgeCost)}</b></td></tr></table></div>`:'<p class="notice">No edging price entered, or no edging required.</p>';
+ const rowTable=c.lenMM>0&&c.price>0&&c.rowList.length?`<h3 class="sub3">Edging by cutting-list row</h3><div class="tablewrap"><table><tr><th>Row</th><th>Type</th><th>Size (${uLabel()})</th><th>Qty</th><th>Edging</th><th>Length incl. ${c.waste}%</th><th>Cost</th></tr>${c.rowList.map(x=>`<tr><td>${x.row}</td><td>${TYPES[x.type].name}</td><td>${fmt(x.l)} × ${fmt(x.w)}</td><td>${x.q}</td><td>${edgeName(x.edge)}</td><td>${lenTxt(x.mm*c.f)}</td><td>${money(x.cost)}</td></tr>`).join('')}<tr><td colspan="6"><b>Total edging</b></td><td><b>${money(c.edgeCost)}</b></td></tr></table></div>`:'';
+ const sheetTable=c.sheetCost>0?`<h3 class="sub3">Stock sheets used</h3><div class="tablewrap"><table><tr><th>Sheet size (${uLabel()})</th><th>Qty used</th><th>Price each</th><th>Cost</th></tr>${c.sheetList.map(x=>`<tr><td>${fmt(x.L)} × ${fmt(x.W)}</td><td>${x.n}</td><td>${money(x.price)}</td><td>${money(x.n*x.price)}</td></tr>`).join('')}</table></div>`:'';
+ const cutTable=c.cutPrice>0?`<h3 class="sub3">Cutting</h3><div class="tablewrap"><table><tr><th>Sheet</th><th>Cuts</th><th>Cut length</th><th>Cost</th></tr>${c.cutBoards.map(x=>`<tr><td>${x.n}</td><td>${x.cuts}</td><td>${lenTxt(x.mm)}</td><td>${money(x.cost)}</td></tr>`).join('')}<tr><td><b>Total cutting</b></td><td><b>${c.cutN}</b></td><td><b>${lenTxt(c.cutMM)}</b></td><td><b>${money(c.cutCost)}</b></td></tr></table></div>${c.cutSkipped.length?`<p class="notice">Cut length for sheet ${c.cutSkipped.join(', ')} is not included: no straight-cut order exists for it (pieces were moved by hand). Use “Restore automatic layout” to include it.</p>`:''}`:'';
+ return `<div class="panel pr"><h2>Costing</h2>${edgeTable}${rowTable}${cutTable}${sheetTable}<p style="font-size:17px;margin-bottom:0"><b>Total: ${money(c.total)}</b> <span class="small muted">(${curEl.value} · ${costParts(c)}${c.sheetCost>0?'':'; no sheet prices entered'})</span></p></div>`}
+
+/* ---------- Exports: CSV, Excel, PDF (print dialog) ---------- */
+function toast(msg,ms=4500){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>{t.hidden=true},ms)}
+function downloadBlob(name,blob){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();const u=a.href;setTimeout(()=>URL.revokeObjectURL(u),600000);toast(`Saved “${name}”. If no file appears, your viewer may block downloads: use “Copy for Excel” or open the app in a normal browser.`)}catch(e){toast('Download failed: '+e.message)}}
+function copyParts(){
+ if(!staleGuard())return;
+ const text=partsTable().map(r=>r.join('\t')).join('\n');
+ const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'Parts table copied. Paste it into Excel.':'Copy was blocked by this viewer.')};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>toast('Parts table copied. Paste it into Excel.'),fallback);else fallback()}
+function partsTable(){
+ const place={};layoutState.boards.forEach(b=>b.placed.forEach(p=>{place[p.id]={b,p}}));
+ const u=uLabel(),n=x=>Number(fmt(x));
+ const head=['ID','Type',`Length (${u})`,`Width (${u})`,'Edging',`Edging length (${u})`,'Board',`X (${u})`,`Y (${u})`,'Rotated','List row'];
+ const rows=[...layoutState.pieces].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)).map(p=>{const pl=place[p.id];return [p.id,TYPES[p.type].name,n(p.l),n(p.w),edgeLabel(p.edge.join(',')),n(p.edge[0]*p.l+p.edge[1]*p.w),pl?pl.b.n:'Not allocated',pl?n(pl.p.x):'',pl?n(pl.p.y):'',pl?(pl.p.rot?'Yes':'No'):'',p.entry]});
+ return [head,...rows]}
+function csvText(aoa){return aoa.map(r=>r.map(v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n')}
+function exportCsv(){if(!staleGuard())return;downloadBlob('cutting-parts.csv',new Blob(['﻿'+csvText(partsTable())],{type:'text/csv'}))}
+function exportXlsx(){
+ if(!staleGuard())return;
+ const {K,rows,pieces,left,boards}=layoutState,u=uLabel(),n=x=>Number(fmt(x)),c=computeCosting();
+ const summary=[['Board cutting layout report'],...(jobNameVal()?[['Job name',jobNameVal()]]:[]),['Date',fmtDate()],...(isStale()?[['WARNING',STALE_WARN]]:[]),['Cut sequence note',CUT_NOTE],['Units',u],[`Saw kerf (${u})`,n(K)],['Grain',layoutState.grain==='length'?'Along sheet length':'None'],['Arrangement',`${layoutState.optionNumber} of ${layoutState.optionTotal}`],['Pieces',pieces.length],['Unallocated',left.length],['Sheets used',boards.filter(b=>b.placed.length).length],['Edging length',lenTxt(c.lenMM)]];
+ if(c.any)summary.push([],['Currency',curEl.value],['Edging cost',Math.round(c.edgeCost*100)/100],['Sheet cost',Math.round(c.sheetCost*100)/100],...(c.cutPrice>0?[['Cutting length',lenTxt(c.cutMM)],['Cutting cost',Math.round(c.cutCost*100)/100]]:[]),['Total',Math.round(c.total*100)/100]);
+ const sheets=[{name:'Summary',rows:summary},{name:'Parts',rows:partsTable()},
+  {name:'Cutting list',rows:[['Row','Type',`Length (${u})`,`Width (${u})`,'Qty','Edging','IDs'],...rows.map(r=>{const ids=pieces.filter(p=>p.entry===r[5]).map(p=>p.id);return [r[5],TYPES[r[3]].name,n(r[0]),n(r[1]),r[2],edgeLabel(r[4]),ids.length>1?ids[0]+' – '+ids[ids.length-1]:ids[0]]})]},
+  {name:'Stock sheets',rows:[['Board',`Length (${u})`,`Width (${u})`,'Pieces placed','Utilisation (%)',`Largest offcut (${u})`],...boards.map(b=>{const st=sheetStats(b);return [b.n,n(b.L),n(b.W),b.placed.length,st.used?Math.round(st.util*10)/10:'Unused',st.used?offcutTxt(st.off).replace(' '+u,''):'Whole sheet']})]}];
+ if(c.any){const cr=[];if(c.lenMM>0&&c.price>0&&c.rowList.length){cr.push(['Edging by cutting-list row'],['Row','Type',`Length (${u})`,`Width (${u})`,'Qty','Edging',`Edging length incl. ${c.waste}% (${unit==='in'?'ft':'m'})`,`Cost (${curEl.value})`]);c.rowList.forEach(x=>cr.push([x.row,TYPES[x.type].name,n(x.l),n(x.w),x.q,edgeName(x.edge),Math.round(x.mm*c.f/(unit==='in'?304.8:1000)*100)/100,Math.round(x.cost*100)/100]));cr.push(['Total edging','','','','','',Math.round(c.lenMM*c.f/(unit==='in'?304.8:1000)*100)/100,Math.round(c.edgeCost*100)/100],[])}
+  if(c.sheetCost>0){cr.push(['Stock sheets used'],[`Sheet size (${u})`,'Qty used',`Price each (${curEl.value})`,`Cost (${curEl.value})`]);c.sheetList.forEach(x=>cr.push([`${fmt(x.L)} × ${fmt(x.W)}`,x.n,x.price,Math.round(x.n*x.price*100)/100]));cr.push([])}
+  if(c.cutPrice>0){const cu=unit==='in'?304.8:1000,cn=unit==='in'?'ft':'m';cr.push(['Cutting'],['Sheet','Cuts',`Cut length (${cn})`,`Cost (${curEl.value})`]);c.cutBoards.forEach(x=>cr.push([x.n,x.cuts,Math.round(x.mm/cu*100)/100,Math.round(x.cost*100)/100]));cr.push(['Total cutting',c.cutN,Math.round(c.cutMM/cu*100)/100,Math.round(c.cutCost*100)/100]);if(c.cutSkipped.length)cr.push(['Not included (no straight-cut order): sheet '+c.cutSkipped.join(', ')]);cr.push([])}
+  cr.push(['Total',Math.round(c.total*100)/100]);sheets.push({name:'Costing',rows:cr})}
+ {const cr=[['Board','Cut no.','Direction',`Position from left/top edge of the part (${u})`,'Part being cut','Result']];let any=false;
+  boards.filter(b=>b.placed.length).forEach(b=>{const pl=buildCutPlan(b,K);if(!pl.ok){cr.push([b.n,'','','','',pl.reason]);return}pl.cuts.forEach(ct=>{any=true;cr.push([b.n,ct.n,ct.dir==='V'?'Vertical':'Horizontal',n(ct.pos),ct.inName?'Part '+ct.inName:'Whole sheet',cutText(ct,u).split('→ ')[1]])})});
+  if(any||cr.length>1)sheets.push({name:'Cut sequence',rows:cr})}
+ const smallRows=[];boards.forEach(b=>{const sc=600/b.L;smallOnScreen(b).forEach(p=>smallRows.push([b.n,p.id,TYPES[p.type].name,n(p.l),n(p.w),n(p.x),n(p.y)]))});
+ if(smallRows.length)sheets.push({name:'Small pieces',rows:[['Board','ID','Type',`Length (${u})`,`Width (${u})`,`X from left (${u})`,`Y from top (${u})`],...smallRows]});
+ downloadBlob('cutting-layout.xlsx',buildXlsx(sheets))}
+function listTable(){const u=uLabel();return [['Type',`Length (${u})`,`Width (${u})`,'Qty','Edging'],...getPieceRows().map(r=>[TYPES[r[3]].name,Number(fmt(r[0])),Number(fmt(r[1])),r[2],edgeName(r[4])])]}
+
+/* ---------- Built-in .xlsx writer and reader (no internet or library needed) ---------- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+ const enc=new TextEncoder(),parts=[],central=[];let off=0;
+ for(const f of files){
+  const name=enc.encode(f.name),data=enc.encode(f.text),crc=crc32(data);
+  const lh=new DataView(new ArrayBuffer(30));
+  lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);
+  parts.push(new Uint8Array(lh.buffer),name,data);
+  const ch=new DataView(new ArrayBuffer(46));
+  ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,name.length,true);ch.setUint32(42,off,true);
+  central.push(new Uint8Array(ch.buffer),name);off+=30+name.length+data.length}
+ const cd=central.reduce((a,b)=>a+b.length,0),end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cd,true);end.setUint32(16,off,true);
+ return new Blob([...parts,...central,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const xe=v=>String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+function sheetXml(rows){return XH+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{if(v===''||v==null)return '';const ref=colName(ci)+(ri+1);return typeof v==='number'&&isFinite(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')+'</row>').join('')+'</sheetData></worksheet>'}
+function buildXlsx(sheets){
+ const names=sheets.map(s=>s.name.replace(/[\\\/\?\*\[\]:]/g,'').slice(0,31));
+ return zipStore([
+  {name:'[Content_Types].xml',text:XH+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((x,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'},
+  {name:'_rels/.rels',text:XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+  {name:'xl/workbook.xml',text:XH+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((nm,i)=>`<sheet name="${xe(nm)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'},
+  {name:'xl/_rels/workbook.xml.rels',text:XH+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((x,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+'</Relationships>'},
+  ...sheets.map((x,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,text:sheetXml(x.rows)}))])}
+async function inflateRaw(u8){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+async function unzip(buf){
+ const dv=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder();let e=-1;
+ for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+ if(e<0)throw Error('This does not look like an .xlsx file.');
+ const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
+ for(let k=0;k<cnt;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lho=dv.getUint32(p+42,true),name=dec.decode(u8.subarray(p+46,p+46+nl));
+  p+=46+nl+el+cl;
+  if(!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^\/]+\.xml)$/.test(name))continue;
+  const ds=lho+30+dv.getUint16(lho+26,true)+dv.getUint16(lho+28,true),raw=u8.subarray(ds,ds+csize);
+  out[name]=dec.decode(method===0?raw:await inflateRaw(raw))}
+ return out}
+async function xlsxToGrid(buf){
+ if(typeof DecompressionStream==='undefined')throw Error('This browser cannot read .xlsx files. Use Paste list, or save the sheet as CSV.');
+ const z=await unzip(buf),dp=new DOMParser(),xml=t=>dp.parseFromString(t,'application/xml');
+ let path='xl/worksheets/sheet1.xml';
+ try{const wb=xml(z['xl/workbook.xml']),rid=wb.getElementsByTagName('sheet')[0].getAttribute('r:id'),rels=xml(z['xl/_rels/workbook.xml.rels']);for(const r of rels.getElementsByTagName('Relationship'))if(r.getAttribute('Id')===rid){const t=r.getAttribute('Target');path=t.startsWith('/')?t.slice(1):'xl/'+t}}catch(e){}
+ if(!z[path])path=Object.keys(z).filter(k=>k.startsWith('xl/worksheets/')).sort()[0];
+ if(!path||!z[path])throw Error('No worksheet found in this file.');
+ const shared=[];if(z['xl/sharedStrings.xml'])for(const si of xml(z['xl/sharedStrings.xml']).getElementsByTagName('si'))shared.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+ const grid=[];
+ for(const c of xml(z[path]).getElementsByTagName('c')){
+  const m=(c.getAttribute('r')||'').match(/^([A-Z]+)(\d+)$/);if(!m)continue;
+  let ci=0;for(const ch of m[1])ci=ci*26+ch.charCodeAt(0)-64;ci--;
+  const ri=+m[2]-1,t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];let val='';
+  if(t==='s'&&v)val=shared[+v.textContent]??'';else if(t==='inlineStr')val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(v)val=(t==='str'||t==='b'||t==='e')?v.textContent:Number(v.textContent);
+  (grid[ri]=grid[ri]||[])[ci]=val}
+ return Array.from(grid,r=>r?Array.from(r,x=>x??''):[])}
+
+/* ---------- Old Excel (.xls, BIFF8) reader: OLE2 container + cell records, first worksheet only ---------- */
+function xlsToGrid(buf){
+ const u8=new Uint8Array(buf),dv=new DataView(buf),END=0xFFFFFFFA;
+ if(![0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1].every((v,i)=>u8[i]===v))throw Error('This does not look like an Excel .xls file.');
+ const ss=1<<dv.getUint16(30,true),mss=1<<dv.getUint16(32,true),dirStart=dv.getUint32(48,true),cutoff=dv.getUint32(56,true),miniStart=dv.getUint32(60,true),difStart=dv.getUint32(68,true),nDif=dv.getUint32(72,true);
+ const fatSecs=[];for(let i=0;i<109;i++){const v=dv.getUint32(76+4*i,true);if(v<END)fatSecs.push(v)}
+ for(let d=difStart,g=0;d<END&&g<nDif+2;g++){const o=(d+1)*ss;for(let i=0;i<ss/4-1;i++){const v=dv.getUint32(o+4*i,true);if(v<END)fatSecs.push(v)}d=dv.getUint32(o+ss-4,true)}
+ const fat=[];for(const s of fatSecs){const o=(s+1)*ss;for(let i=0;i<ss/4&&o+4*i+4<=u8.length;i++)fat.push(dv.getUint32(o+4*i,true))}
+ const chain=(start,t)=>{const out=[];let s=start,g=0;while(s<END&&g++<200000){out.push(s);s=t[s]}return out};
+ const readBig=(start,size)=>{const secs=chain(start,fat),out=new Uint8Array(secs.length*ss);secs.forEach((s,i)=>{const o=(s+1)*ss;out.set(u8.subarray(o,Math.min(o+ss,u8.length)),i*ss)});return size==null?out:out.subarray(0,size)};
+ const dir=readBig(dirStart);let root=null,book=null;
+ for(let o=0;o+128<=dir.length;o+=128){const nl=(dir[o+64]|dir[o+65]<<8),type=dir[o+66];if(!type||nl<2)continue;
+  let nm='';for(let i=0;i<(nl-2)/2;i++)nm+=String.fromCharCode(dir[o+2*i]|dir[o+2*i+1]<<8);
+  const e={start:new DataView(dir.buffer,dir.byteOffset+o+116,4).getUint32(0,true),size:new DataView(dir.buffer,dir.byteOffset+o+120,4).getUint32(0,true)};
+  if(type===5)root=e;else if(type===2&&(nm==='Workbook'||nm==='Book')&&!book)book=e}
+ if(!book)throw Error('No Excel workbook found in this .xls file (it may be password-protected or not a spreadsheet).');
+ let wb;
+ if(book.size<cutoff&&root){
+  const mini=readBig(root.start,root.size),mf=readBig(miniStart),mfat=[];for(let i=0;i+4<=mf.length;i+=4)mfat.push(mf[i]|mf[i+1]<<8|mf[i+2]<<16|(mf[i+3]<<24>>>0));
+  const secs=chain(book.start,mfat);wb=new Uint8Array(secs.length*mss);secs.forEach((s,i)=>wb.set(mini.subarray(s*mss,s*mss+mss),i*mss));wb=wb.subarray(0,book.size)}
+ else wb=readBig(book.start,book.size);
+ const w=new DataView(wb.buffer,wb.byteOffset,wb.byteLength);
+ const recs=[];for(let p=0;p+4<=wb.length;){const t=w.getUint16(p,true),l=w.getUint16(p+2,true);recs.push({t,s:p+4,l});p+=4+l}
+ if(!recs.length||recs[0].t!==0x809)throw Error('This .xls file could not be read. Open it in Excel or WPS and save it as .xlsx or CSV.');
+ if(w.getUint16(recs[0].s,true)<0x600)throw Error('This is a very old Excel format (before 97). Open it in Excel or WPS and save it as .xlsx or CSV.');
+ const sheets=[];let sst=[],gi=1;
+ for(;gi<recs.length&&recs[gi].t!==0x0A;gi++){const r=recs[gi];
+  if(r.t===0x2F)throw Error('This .xls file is password-protected. Remove the password, then try again.');
+  if(r.t===0x85){const off=w.getUint32(r.s,true),typ=wb[r.s+5],cch=wb[r.s+6];sheets.push({off,typ})}
+  else if(r.t===0xFC){const pieces=[wb.subarray(r.s,r.s+r.l)];let k=gi+1;while(k<recs.length&&recs[k].t===0x3C){pieces.push(wb.subarray(recs[k].s,recs[k].s+recs[k].l));k++}gi=k-1;sst=readSst(pieces)}}
+ const ws=sheets.find(s=>s.typ===0);if(!ws)throw Error('No worksheet found in this file.');
+ const grid=[],put=(r,c,v)=>{(grid[r]=grid[r]||[])[c]=v};
+ const rk=v=>{let n;if(v&2)n=v>>2;else{const b=new DataView(new ArrayBuffer(8));b.setUint32(4,(v&0xFFFFFFFC)>>>0,true);n=b.getFloat64(0,true)}return v&1?n/100:n};
+ const str16=(p,flagsAt)=>{const cch=w.getUint16(p,true),fl=wb[p+2];let q=p+3;if(fl&8)q+=2;if(fl&4)q+=4;
+  if(fl&1){let s='';for(let i=0;i<cch;i++)s+=String.fromCharCode(w.getUint16(q+2*i,true));return s}let s='';for(let i=0;i<cch;i++)s+=String.fromCharCode(wb[q+i]);return s};
+ let depth=0,pendingFormula=null;
+ for(let i=recs.findIndex(r=>r.s-4===ws.off);i<recs.length;i++){const r=recs[i],s=r.s;
+  if(r.t===0x809){depth++;continue}if(r.t===0x0A){depth--;if(depth<=0)break;continue}if(depth!==1)continue;
+  if(r.t===0xFD)put(w.getUint16(s,true),w.getUint16(s+2,true),sst[w.getUint32(s+6,true)]??'');
+  else if(r.t===0x203)put(w.getUint16(s,true),w.getUint16(s+2,true),w.getFloat64(s+6,true));
+  else if(r.t===0x27E)put(w.getUint16(s,true),w.getUint16(s+2,true),rk(w.getUint32(s+6,true)));
+  else if(r.t===0xBD){const row=w.getUint16(s,true),c0=w.getUint16(s+2,true),n=(r.l-6)/6;for(let k=0;k<n;k++)put(row,c0+k,rk(w.getUint32(s+4+6*k+2,true)))}
+  else if(r.t===0x204)put(w.getUint16(s,true),w.getUint16(s+2,true),str16(s+6));
+  else if(r.t===0x06){const row=w.getUint16(s,true),col=w.getUint16(s+2,true);
+   if(w.getUint16(s+12,true)===0xFFFF){if(wb[s+6]===0)pendingFormula=[row,col];else if(wb[s+6]===1)put(row,col,wb[s+8]?'TRUE':'FALSE')}
+   else put(row,col,w.getFloat64(s+6,true))}
+  else if(r.t===0x207&&pendingFormula){put(pendingFormula[0],pendingFormula[1],str16(s));pendingFormula=null}}
+ return Array.from(grid,r=>r?Array.from(r,x=>x??''):[]);
+ function readSst(pieces){
+  const out=[];let pi=0,o=8;const cur=()=>pieces[pi];
+  const adv=()=>{pi++;o=0};
+  const u8f=()=>{if(o>=cur().length)adv();return cur()[o++]};
+  const u16=()=>{const a=u8f(),b=u8f();return a|b<<8};const u32=()=>{const a=u16(),b=u16();return (a|b<<16)>>>0};
+  const skip=n=>{while(n>0){if(o>=cur().length){if(pi+1>=pieces.length)return;adv()}const t=Math.min(n,cur().length-o);o+=t;n-=t}};
+  const count=new DataView(pieces[0].buffer,pieces[0].byteOffset+4,4).getUint32(0,true);
+  for(let n=0;n<count;n++){
+   if(pi>=pieces.length||(pi===pieces.length-1&&o>=cur().length))break;
+   const cch=u16(),fl=u8f();let hi=fl&1;const runs=(fl&8)?u16():0,ext=(fl&4)?u32():0;let s='',left=cch;
+   while(left>0){if(o>=cur().length){if(pi+1>=pieces.length)break;adv();hi=cur()[o++]&1}
+    const bpc=hi?2:1,avail=Math.floor((cur().length-o)/bpc),t=Math.min(left,avail);
+    for(let k=0;k<t;k++){s+=String.fromCharCode(hi?(cur()[o]|cur()[o+1]<<8):cur()[o]);o+=bpc}left-=t;
+    if(t===0&&left>0&&o>=cur().length&&pi+1>=pieces.length)break}
+   skip(runs*4+ext);out.push(s)}
+  return out}
+}
+
+/* ---------- Built-in PDF writer (no print window needed) ---------- */
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HWB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+function pdfClean(str){return String(str).replace(/[   ]/g,' ')}
+function pdfEnc(str){
+ const map={0x2013:0x96,0x2014:0x97,0x20AC:0x80,0x201C:0x93,0x201D:0x94,0x2019:0x92,0x2018:0x91,0x2022:0x95,0x2026:0x85,0x2713:0x76,0x2714:0x76,0x2192:0x3E,0x2194:0x2D,0x2265:0x3E,0x2264:0x3C};
+ let o='';for(const ch of pdfClean(str)){const c=ch.charCodeAt(0);let b=(c>=32&&c<127)||(c>=0xA0&&c<=0xFF)?c:(map[c]||63);const x=String.fromCharCode(b);o+=(x==='('||x===')'||x==='\\')?'\\'+x:x}
+ return o}
+function tw(str,size,bold){let w=0;for(const ch of pdfClean(str)){const c=ch.charCodeAt(0);w+=(c>=32&&c<127?(bold?HWB:HW)[c-32]:556)}return w*size/1000}
+const pcol=h=>{h=h.replace('#','');return [0,2,4].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ')};
+class Pdf{
+ constructor(){this.W=595.28;this.H=841.89;this.pages=[];this.add()}
+ add(){this.cur={ops:[]};this.pages.push(this.cur);return this.cur}
+ n(v){return (+v).toFixed(2)}
+ rect(x,y,w,h,o={}){const H=this.H;let q='q ';if(o.dash)q+=`[${o.dash.join(' ')}] 0 d `;if(o.fill)q+=pcol(o.fill)+' rg ';if(o.stroke)q+=pcol(o.stroke)+` RG ${o.lw||0.7} w `;q+=`${this.n(x)} ${this.n(H-y-h)} ${this.n(w)} ${this.n(h)} re ${o.fill&&o.stroke?'B':o.fill?'f':'S'} Q`;this.cur.ops.push(q)}
+ line(x1,y1,x2,y2,color,lw){const H=this.H;this.cur.ops.push(`q ${pcol(color)} RG ${lw||0.7} w 1 J ${this.n(x1)} ${this.n(H-y1)} m ${this.n(x2)} ${this.n(H-y2)} l S Q`)}
+ text(x,y,str,o={}){
+  const size=o.size||10,bold=!!o.bold,w=tw(str,size,bold),H=this.H;
+  let X=x,Y=H-y;
+  if(o.rot){if(o.align==='center')Y-=w/2;this.cur.ops.push(`q BT /${bold?'F2':'F1'} ${size} Tf ${pcol(o.color||'#17212b')} rg 0 1 -1 0 ${this.n(X)} ${this.n(Y)} Tm (${pdfEnc(str)}) Tj ET Q`);return w}
+  if(o.align==='center')X-=w/2;else if(o.align==='right')X-=w;
+  this.cur.ops.push(`q BT /${bold?'F2':'F1'} ${size} Tf ${pcol(o.color||'#17212b')} rg 1 0 0 1 ${this.n(X)} ${this.n(Y)} Tm (${pdfEnc(str)}) Tj ET Q`);return w}
+ wrap(str,width,size,bold){const out=[];let line='';for(const word of String(str).split(' ')){const t=line?line+' '+word:word;if(tw(t,size,bold)>width&&line){out.push(line);line=word}else line=t}if(line)out.push(line);return out}
+ build(){
+  const N=this.pages.length;let out='%PDF-1.4\n',offs=[];
+  const obj=(id,body)=>{offs[id]=out.length;out+=`${id} 0 obj\n${body}\nendobj\n`};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${this.pages.map((_,i)=>`${6+2*i} 0 R`).join(' ')}] /Count ${N} >>`);
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  this.pages.forEach((pg,i)=>{
+   const c=pg.ops.join('\n');
+   obj(5+2*i,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+   obj(6+2*i,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${5+2*i} 0 R >>`)});
+  const total=5+2*N,xr=out.length;
+  out+=`xref\n0 ${total+0}\n0000000000 65535 f \n`;
+  for(let id=1;id<total;id++)out+=`${String(offs[id]).padStart(10,'0')} 00000 n \n`;
+  out+=`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const u8=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u8[i]=out.charCodeAt(i)&255;
+  return new Blob([u8],{type:'application/pdf'})}
+}
+function pdfPiece(pg,x,y,w,h,p){
+ const t=TYPES[p.type];
+ pg.rect(x,y,w,h,{fill:t.fill,stroke:t.stroke,lw:0.6});
+ const [lg,sh]=p.edge;
+ if(lg||sh){
+  const o=1.5,E='#d4142c',lenH=!p.rot,hz=yy=>pg.line(x+o,yy,x+w-o,yy,E,1.5),vt=xx=>pg.line(xx,y+o,xx,y+h-o,E,1.5);
+  if(lenH){if(lg>=1)hz(y+o);if(lg>=2)hz(y+h-o);if(sh>=1)vt(x+o);if(sh>=2)vt(x+w-o)}
+  else{if(lg>=1)vt(x+o);if(lg>=2)vt(x+w-o);if(sh>=1)hz(y+o);if(sh>=2)hz(y+h-o)}}
+ const vert=h>w*1.5,avail=(vert?h:w)-4,cross=(vert?w:h)-3,fs=Math.min(9,avail/(tw(p.id,1,true)),cross/1.25);
+ let oneLine=false;
+ if(fs>=3.6){
+  const dims=`${fmt(p.l)}×${fmt(p.w)}`,dfs=fs*0.8,show=cross>=fs*2.3&&avail>=tw(dims,dfs)+2;
+  if(!show){/* thin strip: ID and size on ONE line so the size is still printed */
+   const one=`${p.id}  ${dims}`,f1=Math.min(9,avail/tw(one,1,true),cross/1.25);
+   if(f1>=3.6){const cx1=x+w/2,cy1=y+h/2;
+    if(!vert)pg.text(cx1,cy1+f1*0.35,one,{size:f1,bold:true,align:'center',color:t.text});
+    else pg.text(cx1+f1*0.35,cy1,one,{size:f1,bold:true,align:'center',rot:true,color:t.text});
+    oneLine=true}}
+  const cx=x+w/2,cy=y+h/2,offId=show?-(fs+dfs*1.2)/2+fs*0.8:fs*0.35,offDim=offId+dfs*1.25;
+  if(oneLine){}
+  else if(!vert){pg.text(cx,cy+offId,p.id,{size:fs,bold:true,align:'center',color:t.text});if(show)pg.text(cx,cy+offDim,dims,{size:dfs,align:'center',color:t.text})}
+  else{pg.text(cx+offId,cy,p.id,{size:fs,bold:true,align:'center',rot:true,color:t.text});if(show)pg.text(cx+offDim,cy,dims,{size:dfs,align:'center',rot:true,color:t.text})}}
+ if(p.type!=='panel'){
+  const tag=t.tag,bs=Math.min(8,Math.min(w,h)*0.4),bw=tw(tag,bs,true)+5,bh=bs+3;
+  if(bs>=4.5&&bw<w-4&&bh<h-4){pg.rect(x+2,y+2,bw,bh,{fill:t.stroke});pg.text(x+2+bw/2,y+2+bh/2+bs*0.35,tag,{size:bs,bold:true,align:'center',color:'#ffffff'})}}}
+/* ---------- Quote / invoice ---------- */
+const BIZ_KEY='bco_business',BIZ_IDS={name:'bName',address:'bAddress',phone:'bPhone',email:'bEmail',vat:'bVat',bank:'bBank'};
+function bizData(){const o={};for(const k in BIZ_IDS){const el=document.getElementById(BIZ_IDS[k]);o[k]=el?el.value.trim():''}return o}
+function bizLoad(){try{const o=JSON.parse(localStorage.getItem(BIZ_KEY)||'{}');for(const k in BIZ_IDS){const el=document.getElementById(BIZ_IDS[k]);if(el&&o[k])el.value=o[k]}}catch(e){}}
+function bizSave(){try{localStorage.setItem(BIZ_KEY,JSON.stringify(bizData()))}catch(e){}}
+function addExtraRow(d='',a=''){const row=document.createElement('div');row.className='qrow';
+ row.innerHTML='<input type="text" class="qd" maxlength="60" placeholder="Description" aria-label="Charge description"><input type="number" class="qa" min="0" step="any" inputmode="decimal" placeholder="Amount" aria-label="Charge amount"><button type="button" class="danger qx" aria-label="Remove charge" title="Remove charge">&#10005;</button>';
+ row.querySelector('.qd').value=d;row.querySelector('.qa').value=a;document.getElementById('qExtras').appendChild(row);return row}
+function quoteData(){const v=id=>{const el=document.getElementById(id);return el?el.value:''},c=id=>{const el=document.getElementById(id);return !!(el&&el.checked)};
+ return {type:v('qType')==='invoice'?'invoice':'quote',number:v('qNumber').trim(),customer:v('qCustomer').trim(),contact:v('qContact').trim(),valid:Number(v('qValid'))||0,markup:Number(v('qMarkup'))||0,vatOn:c('qVatOn'),vatRate:v('qVatRate')===''?15:Number(v('qVatRate'))||0,notes:v('qNotes').trim(),
+  extras:[...document.querySelectorAll('#qExtras .qrow')].map(r=>({d:r.querySelector('.qd').value.trim(),a:r.querySelector('.qa').value})).filter(x=>x.d||x.a!=='')}}
+function applyQuote(q){q=q&&typeof q==='object'?q:{};const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val};
+ set('qType',q.type==='invoice'?'invoice':'quote');set('qNumber',q.number||'');set('qCustomer',q.customer||'');set('qContact',q.contact||'');set('qValid',q.valid??14);set('qMarkup',q.markup??0);
+ const vo=document.getElementById('qVatOn');if(vo)vo.checked=!!q.vatOn;set('qVatRate',q.vatRate??15);set('qNotes',q.notes||'');
+ const box=document.getElementById('qExtras');if(box){box.innerHTML='';(q.extras||[]).forEach(x=>addExtraRow(x.d||'',x.a??''))}}
+function exportQuote(){
+ if(!staleGuard())return false;
+ try{
+  const q=quoteData(),biz=bizData(),c=computeCosting(),u=uLabel(),pdf=new Pdf(),M=40,CW=pdf.W-2*M,R=pdf.W-M,isInv=q.type==='invoice';
+  const r2=x=>Math.round((x+Number.EPSILON)*100)/100,mk=1+q.markup/100,lines=[];
+  c.sheetList.forEach(x=>{if(x.price>0){const up=r2(x.price*mk);lines.push({d:`Board ${fmt(x.L)} × ${fmt(x.W)} ${u}`,qt:String(x.n),up:money(up),a:r2(x.n*up)})}});
+  if(c.cutPrice>0&&c.cutMM>0){const ft=cutPerEl.value==='ft',un=ft?'ft':'m',qq=r2(c.cutMM/(ft?304.8:1000)),up=r2(c.cutPrice*mk);lines.push({d:`Cutting (${c.cutN} cuts)`,qt:`${qq.toFixed(2)} ${un}`,up:`${money(up)} / ${un}`,a:r2(qq*up)})}
+  if(c.price>0&&c.lenMM>0){const ft=edgePerEl.value==='ft',un=ft?'ft':'m',qq=r2(c.lenMM*c.f/(ft?304.8:1000)),up=r2(c.price*mk);lines.push({d:`Edging (includes ${c.waste}% allowance)`,qt:`${qq.toFixed(2)} ${un}`,up:`${money(up)} / ${un}`,a:r2(qq*up)})}
+  q.extras.forEach(x=>{const a=r2(Number(x.a)||0);if(x.d||a>0)lines.push({d:x.d||'Additional charge',qt:'1',up:money(a),a})});
+  if(!lines.length){toast('Nothing to quote yet: enter sheet prices, a cutting charge or an edging price in step 3, or add an extra charge.',6000);return false}
+  const sub=r2(lines.reduce((t,x)=>t+x.a,0)),vat=q.vatOn?r2(sub*q.vatRate/100):0,total=r2(sub+vat);
+  let y=M;
+  const need=h=>{if(y+h>pdf.H-M-10){pdf.add();y=M;return true}return false};
+  const para=(str,size=9,bold=false,color='#17212b',gap=3,x=M,w=CW)=>{for(const raw of String(str).split('\n'))for(const ln of (raw?pdf.wrap(raw,w,size,bold):[''])){need(size+gap);y+=size;pdf.text(x,y,ln,{size,bold,color});y+=gap}};
+  const top=y;
+  pdf.text(M,y+16,biz.name||'Your business name',{size:18,bold:true});y+=24;
+  [biz.address,biz.phone,biz.email,biz.vat?'VAT no: '+biz.vat:''].filter(Boolean).forEach(t=>para(t,9,false,'#3a4a58',2,M,CW*0.55));
+  const yLeft=y;y=top;
+  pdf.text(R,y+20,isInv?'INVOICE':'QUOTE',{size:22,bold:true,align:'right',color:'#116a55'});y+=32;
+  const meta=[[isInv?'Invoice no':'Quote no',q.number],['Date',fmtDate()]];if(!isInv&&q.valid>0)meta.push(['Valid until',fmtDate(new Date(Date.now()+q.valid*864e5))]);
+  meta.filter(m=>m[1]).forEach(([k,v])=>{pdf.text(R-100,y+9,k,{size:9,color:'#5d6b78',align:'right'});pdf.text(R,y+9,String(v),{size:9.5,bold:true,align:'right'});y+=13});
+  y=Math.max(y,yLeft)+8;pdf.line(M,y,R,y,'#cbd5df',1);y+=14;
+  if(q.customer||q.contact){pdf.text(M,y+8,'BILL TO',{size:8,bold:true,color:'#5d6b78'});y+=14;if(q.customer)para(q.customer,11.5,true,'#17212b',3);if(q.contact)para(q.contact,9,false,'#3a4a58',2);y+=4}
+  if(jobNameVal()){para('Job: '+jobNameVal(),10,true,'#17212b',3);y+=2}
+  y+=6;
+  const cw=[.44,.17,.21,.18].map(f=>f*CW),cx=[M,M+cw[0],M+cw[0]+cw[1],M+cw[0]+cw[1]+cw[2]],re=[null,cx[1]+cw[1]-6,cx[2]+cw[2]-6,R-6];
+  const head=()=>{pdf.rect(M,y,CW,18,{fill:'#eef2f5'});pdf.text(M+6,y+12.5,'Description',{size:9,bold:true});pdf.text(re[1],y+12.5,'Qty',{size:9,bold:true,align:'right'});pdf.text(re[2],y+12.5,'Unit price',{size:9,bold:true,align:'right'});pdf.text(re[3],y+12.5,'Amount',{size:9,bold:true,align:'right'});y+=18};
+  need(60);head();
+  lines.forEach(l=>{const dl=pdf.wrap(l.d,cw[0]-12,9.5,false),h=Math.max(1,dl.length)*12+7;if(need(h))head();
+   dl.forEach((t,i)=>pdf.text(M+6,y+12+i*12,t,{size:9.5}));
+   pdf.text(re[1],y+12,l.qt,{size:9.5,align:'right'});pdf.text(re[2],y+12,l.up,{size:9.5,align:'right'});pdf.text(re[3],y+12,money(l.a),{size:9.5,align:'right'});
+   y+=h;pdf.line(M,y-1,R,y-1,'#e0e6eb',0.6)});
+  y+=8;
+  const tot=(k,v,big)=>{need(22);pdf.text(re[2],y+12,k,{size:big?12:9.5,bold:big,align:'right'});pdf.text(re[3],y+12,v,{size:big?12:9.5,bold:big,align:'right'});y+=big?22:15};
+  tot('Subtotal',money(sub));if(q.vatOn)tot(`VAT (${q.vatRate}%)`,money(vat));
+  pdf.line(cx[1],y,R,y,'#17212b',0.8);y+=4;tot('Total',money(total),true);
+  para(`All amounts are in ${curEl.value}.`,8.5,false,'#5d6b78',3);
+  if(q.notes){y+=8;need(30);pdf.text(M,y+10,'Notes',{size:10,bold:true});y+=14;para(q.notes,9.5,false,'#17212b',3)}
+  if(biz.bank){y+=8;need(30);pdf.text(M,y+10,'Payment details',{size:10,bold:true});y+=14;para(biz.bank,9.5,false,'#17212b',3)}
+  if(pdf.pages.length>1)pdf.pages.forEach((pg,i)=>{pdf.cur=pg;pdf.text(pdf.W/2,pdf.H-16,`Page ${i+1} of ${pdf.pages.length}`,{size:7.5,align:'center',color:'#8795a1'})});
+  downloadBlob(`${isInv?'invoice':'quote'}${q.number?'-'+q.number.replace(/[^A-Za-z0-9_-]+/g,'_'):''}.pdf`,pdf.build());
+  return true
+ }catch(e){alert('Could not create the PDF: '+e.message);return false}}
+function exportPdf(){
+ if(!staleGuard())return;
+ try{
+  const {K,rows,pieces,left,boards}=layoutState,u=uLabel(),c=computeCosting(),pdf=new Pdf(),M=32,CW=pdf.W-2*M;
+  let y=M;
+  const need=h=>{if(y+h>pdf.H-M-8){pdf.add();y=M;return true}return false};
+  const para=(str,size=9,bold=false,color='#17212b',gap=2)=>{for(const ln of pdf.wrap(str,CW,size,bold)){need(size+gap);y+=size;pdf.text(M,y,ln,{size,bold,color});y+=gap}};
+  pdf.text(M,y+16,'Board cutting layout report',{size:17,bold:true});y+=26;
+  if(jobNameVal()){para(`Job: ${jobNameVal()}`,12,true,'#17212b',4)}
+  const used=boards.filter(b=>b.placed.length),usedArea=used.reduce((a,b)=>a+b.L*b.W,0),leftIds=new Set(left.map(q=>q.id)),area=pieces.filter(q=>!leftIds.has(q.id)).reduce((a,q)=>a+q.l*q.w,0);
+  const stockSummary=Object.entries(boards.reduce((m,b)=>{const k=`${fmt(b.L)} × ${fmt(b.W)}`;m[k]=(m[k]||0)+1;return m},{})).map(([k,n])=>`${n} × ${k} ${u}`).join(', ');
+  const edgedCount=pieces.filter(q=>q.edge[0]||q.edge[1]).length;
+  para(`${fmtDate()} · Arrangement ${layoutState.optionNumber} of ${layoutState.optionTotal} · Saw kerf ${fmt(K)} ${u} · Grain: ${layoutState.grain==='length'?'along sheet length':'none'}`,9,false,'#5d6b78');
+  para(`Stock: ${stockSummary}`,9,false,'#5d6b78');
+  para(`Pieces: ${pieces.length} · Allocated: ${pieces.length-left.length} · Unallocated: ${left.length} · Sheets used: ${used.length} of ${boards.length} · Utilisation of sheets used: ${usedArea?(area/usedArea*100).toFixed(1):'0.0'}%`,9.5,true);
+  const hasEdge=edgedCount>0;
+  if(hasEdge)para(`Edging required: ${lenTxt(c.lenMM)} across ${edgedCount} piece(s) · Long = Length side, Short = Width side`,9);
+  if(left.length){const ui=unallocInfo();para(`${left.length} piece(s) not allocated (${unit==='in'?(ui.area/92903.04).toFixed(2)+' sq ft':(ui.area/1e6).toFixed(3)+' sq m'}). ${unallocReason()}`,9,true,'#b4232d')}
+  if(isStale())para(STALE_WARN,9,true,'#b4232d');
+  para(`Note. ${CUT_NOTE}`,8.5,false,'#5d6b78');
+  y+=4;need(16);
+  let lx=M;for(const [k,t] of Object.entries(TYPES)){if(!pieces.some(q=>q.type===k))continue;pdf.rect(lx,y,10,8,{fill:t.fill,stroke:t.stroke});const lab=`${t.name} (${t.prefix})`;pdf.text(lx+14,y+7.5,lab,{size:8});lx+=14+tw(lab,8)+14}
+  if(hasEdge){pdf.line(lx,y+4,lx+14,y+4,'#d4142c',1.8);pdf.text(lx+18,y+7.5,'Side to be edged',{size:8})}
+  y+=18;
+  for(const b of used){
+   const sc=Math.min(CW/b.L,360/b.W),bw=b.L*sc,bh=b.W*sc;
+   need(bh+44);y+=11;
+   pdf.text(M,y,`Stock sheet ${b.n} · ${fmt(b.L)} × ${fmt(b.W)} ${u} · ${b.placed.length} pieces${layoutState.grain==='length'?' · grain along length':''}`,{size:10,bold:true});y+=5;
+   pdf.rect(M,y,bw,bh,{fill:'#fbfcfd',stroke:'#263746',lw:0.9});
+   for(const q of b.placed)pdfPiece(pdf,M+q.x*sc,y+q.y*sc,q.pw*sc,q.ph*sc,q);
+   {const o=sheetStats(b).off;if(o&&o.area>0){const t=`offcut ${fmt(Math.max(o.w,o.h))} x ${fmt(Math.min(o.w,o.h))}`,ow=o.w*sc,oh=o.h*sc,f=Math.min(8,ow/(tw(t,1)+4),oh/1.6);
+    if(f>=4)pdf.text(M+o.x*sc+ow/2,y+o.y*sc+oh/2+f*0.35,t,{size:f,align:'center',color:'#5d6b78'})}}
+   const plan=buildCutPlan(b,K);
+   if(plan.ok)for(const ct of plan.cuts){const m=Math.min(ct.c+ct.K/2,ct.dir==='V'?ct.R.x+ct.R.w:ct.R.y+ct.R.h);
+    const [x1,y1,x2,y2]=ct.dir==='V'?[M+m*sc,y+ct.R.y*sc,M+m*sc,y+(ct.R.y+ct.R.h)*sc]:[M+ct.R.x*sc,y+m*sc,M+(ct.R.x+ct.R.w)*sc,y+m*sc];
+    pdf.line(x1,y1,x2,y2,'#7a1fa2',1);const bx=ct.dir==='V'?x1:x1+7,by=ct.dir==='V'?y1+7:y1,tl=String(ct.n);
+    pdf.rect(bx-5.5,by-5.5,11,11,{fill:'#7a1fa2'});pdf.text(bx,by+2.6,tl,{size:7,bold:true,align:'center',color:'#ffffff'})}
+   y+=bh+6;
+   const st=sheetStats(b);need(12);y+=9;pdf.text(M,y,`Utilisation ${st.util.toFixed(1)}% · Largest offcut ${offcutTxt(st.off)}`,{size:8.5,color:'#5d6b78'});y+=3;
+   if(plan.ok&&plan.cuts.length){need(24);y+=3;pdf.text(M,y+8,`Cutting sequence for sheet ${b.n} (${plan.cuts.length} cuts)`,{size:9,bold:true});y+=10;for(const ct of plan.cuts)para(cutText(ct,u,'->'),8,false,'#17212b',1.5)}
+   else if(!plan.ok)para('Cutting sequence: '+plan.reason,8,false,'#5d6b78');
+   const sm=smallOnPdf(b,sc);if(sm.length)para(`Small pieces (not labelled on the drawing): ${smallKeyText(sm)}. Position is the top-left corner from the sheet's top-left.`,8,false,'#5d6b78');
+   y+=6}
+  const table=(title,heads,data,widths,boldLast)=>{
+   need(40);y+=8;pdf.text(M,y+11,title,{size:12,bold:true});y+=18;
+   const head=()=>{pdf.rect(M,y,CW,15,{fill:'#eef2f5'});let x=M;heads.forEach((h,i)=>{pdf.text(x+4,y+10.5,h,{size:8.5,bold:true});x+=widths[i]*CW});y+=15};
+   head();
+   data.forEach((r,ri)=>{if(need(14)){head()}let x=M;const last=boldLast&&ri===data.length-1;r.forEach((v,i)=>{pdf.text(x+4,y+10,String(v),{size:8.5,bold:last||(i===0&&!boldLast)});x+=widths[i]*CW});pdf.line(M,y+13.5,M+CW,y+13.5,'#e0e6eb',0.5);y+=14})};
+  if(left.length)table('Unallocated pieces',hasEdge?['ID','Type',`Size (${u})`,'Edging','List row']:['ID','Type',`Size (${u})`,'List row'],left.map(q=>hasEdge?[q.id,TYPES[q.type].name,`${fmt(q.l)} × ${fmt(q.w)}`,edgeLabel(q.edge.join(',')),q.entry]:[q.id,TYPES[q.type].name,`${fmt(q.l)} × ${fmt(q.w)}`,q.entry]),hasEdge?[.15,.22,.25,.25,.13]:[.2,.28,.32,.2]);
+  table('Component list',hasEdge?['ID(s)','Type',`Length (${u})`,`Width (${u})`,'Qty','Edging']:['ID(s)','Type',`Length (${u})`,`Width (${u})`,'Qty'],rows.map(r=>{const ids=pieces.filter(q=>q.entry===r[5]).map(q=>q.id),base=[ids.length>1?ids[0]+' – '+ids[ids.length-1]:ids[0],TYPES[r[3]].name,fmt(r[0]),fmt(r[1]),r[2]];return hasEdge?[...base,r[4]==='0,0'?'-':edgeName(r[4])]:base}),hasEdge?[.2,.18,.15,.15,.08,.24]:[.26,.24,.2,.2,.1]);
+  if(c.any){
+   if(c.lenMM>0&&c.price>0){const d=Object.entries(c.byType).filter(([k,v])=>v>0).map(([k,v])=>[TYPES[k].name,lenTxt(v),lenTxt(v*c.f),money(v*c.f*c.perMM)]);d.push(['Total edging',lenTxt(c.lenMM),lenTxt(c.lenMM*c.f),money(c.edgeCost)]);table('Costing: edging',['Component type','Edging length',`Incl. ${c.waste}% allowance`,'Cost'],d,[.28,.24,.26,.22],true)}
+   if(c.lenMM>0&&c.price>0&&c.rowList.length)table('Costing: edging by cutting-list row',['Row','Type',`Size (${u})`,'Qty','Edging',`Length +${c.waste}%`,'Cost'],c.rowList.map(x=>[x.row,TYPES[x.type].name,`${fmt(x.l)} × ${fmt(x.w)}`,x.q,edgeName(x.edge),lenTxt(x.mm*c.f),money(x.cost)]).concat([['Total','','','','',lenTxt(c.lenMM*c.f),money(c.edgeCost)]]),[.08,.13,.2,.07,.22,.15,.15],true);
+   if(c.cutPrice>0){table('Costing: cutting',['Sheet','Cuts','Cut length','Cost'],c.cutBoards.map(x=>[x.n,x.cuts,lenTxt(x.mm),money(x.cost)]).concat([['Total',c.cutN,lenTxt(c.cutMM),money(c.cutCost)]]),[.2,.2,.3,.3],true);if(c.cutSkipped.length)para('Cut length for sheet '+c.cutSkipped.join(', ')+' is not included: no straight-cut order exists (pieces were moved by hand).',8,false,'#8a6d1f')}
+   if(c.sheetCost>0)table('Costing: stock sheets',[`Sheet size (${u})`,'Qty used','Price each','Cost'],c.sheetList.map(x=>[`${fmt(x.L)} × ${fmt(x.W)}`,x.n,money(x.price),money(x.n*x.price)]),[.34,.2,.23,.23]);
+   need(24);y+=12;pdf.text(M,y+8,`Total: ${money(c.total)}  (${curEl.value}, ${costParts(c)})`,{size:12,bold:true});y+=18}
+  y+=8;para('This is a first-fit guillotine-style heuristic, not a proven global optimum or machine-ready cut sequence. Confirm the final arrangement and saw sequence in the workshop before production.',8,false,'#8a6d1f');
+  pdf.pages.forEach((pg,i)=>{pdf.cur=pg;pdf.text(pdf.W/2,pdf.H-16,`Board Cutting Optimizer · page ${i+1} of ${pdf.pages.length}`,{size:7.5,align:'center',color:'#8795a1'})});
+  downloadBlob('cutting-report.pdf',pdf.build());
+ }catch(e){alert('Could not create the PDF: '+e.message)}}
+function exportLabelsPdf(){
+ if(!staleGuard())return;
+ try{
+  const place={};layoutState.boards.forEach(b=>b.placed.forEach(q=>{place[q.id]=b.n}));
+  const list=[...layoutState.pieces].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)),pdf=new Pdf(),LW=181.4,LH=113.4,perRow=3,perCol=7,x0=(pdf.W-perRow*LW)/2,y0=(pdf.H-perCol*LH)/2,u=uLabel();
+  list.forEach((q,i)=>{
+   const k=i%(perRow*perCol);if(i&&k===0)pdf.add();
+   const x=x0+(k%perRow)*LW,y=y0+Math.floor(k/perRow)*LH,t=TYPES[q.type];
+   pdf.rect(x+2,y+2,LW-4,LH-4,{stroke:'#333333',lw:0.9,dash:[3,2]});
+   pdf.text(x+10,y+36,q.id,{size:26,bold:true,color:'#000000'});
+   pdf.text(x+10,y+52,t.name,{size:11,bold:true,color:'#000000'});
+   pdf.text(x+10,y+67,`${fmt(q.l)} × ${fmt(q.w)} ${u}`,{size:12,color:'#000000'});
+   pdf.text(x+10,y+82,q.edge[0]||q.edge[1]?'Edge: '+edgeLabel(q.edge.join(',')):'No edging',{size:10,bold:true,color:'#000000'});
+   pdf.text(x+10,y+98,`${place[q.id]?'Board '+place[q.id]:'NOT ALLOCATED'} · List row ${q.entry}`,{size:8,color:'#555555'})});
+  downloadBlob('workshop-labels.pdf',pdf.build());
+ }catch(e){alert('Could not create the label PDF: '+e.message)}}
+
+/* ---------- Save / open job (.json file) + browser autosave ---------- */
+function readRows(tb,withType){return [...tb.rows].filter(r=>!isBlank(r)).map(r=>{const qv=r.querySelector('.qty').value,a=[getMM(r.querySelector('.len')),getMM(r.querySelector('.wid')),qv===''?1:Number(qv)];if(withType)a.push(r.querySelector('.typ').value,r.querySelector('.edg').value);return a})}
+function projectData(){return {app:'board-cutting-optimizer',version:'0.8.1',saved:new Date().toISOString(),jobName:jobNameVal(),colsSwapped,unit,kerf:getMM(kerfEl),grain:grainSel.value,priority:document.getElementById('prioSel').value,currency:curEl.value,edgePrice:edgePriceEl.value,edgePerUnit:edgePerEl.value,edgeWaste:edgeWasteEl.value,cutPrice:cutPriceEl.value,cutPerUnit:cutPerEl.value,sheetPrices:sheetPriceMap,stock:readRows(stockBody,false),pieces:readRows(body,true),quote:quoteData()}}
+function updateGrainNote(){const g=document.getElementById('grainSel'),n=document.getElementById('grainNote');if(!g||!n)return;
+ const on=g.value==='length';n.innerHTML=on?'<b style="color:#9a4b00">Grain: ON</b> &ndash; pieces are NOT rotated (change in Settings &#8942;)':'Grain: off &ndash; pieces may be rotated freely';}
+document.getElementById('grainSel').addEventListener('change',updateGrainNote);updateGrainNote();
+function applyProject(d,label){
+ if(!d||d.app!=='board-cutting-optimizer')throw Error('This file is not a Board Cutting Optimizer job.');
+ unit=d.unit==='in'?'in':'mm';document.getElementById('unitSel').value=unit;document.getElementById('jobName').value=d.jobName||'';applyQuote(d.quote);
+ kerfEl.dataset.mm=String(d.kerf??3);grainSel.value=d.grain==='length'?'length':'none';document.getElementById('prioSel').value=['cuts','offcut'].includes(d.priority)?d.priority:'waste';updateGrainNote();curEl.value=d.currency||'ZAR';
+ edgePriceEl.value=d.edgePrice??'';edgePerEl.value=d.edgePerUnit||'m';edgeWasteEl.value=d.edgeWaste??10;cutPriceEl.value=d.cutPrice??'';cutPerEl.value=d.cutPerUnit||'m';sheetPriceMap=d.sheetPrices||{};
+ colsSwapped=!!d.colsSwapped;loadStockRows(d.stock||[]);loadPieceRows(d.pieces||[]);setColsSwapped(colsSwapped);refreshUnits();refreshSheetPrices();
+ layoutState=null;optimizationOptions=[];results.innerHTML='';document.getElementById('stale').hidden=true;
+ document.getElementById('inputStatus').textContent=`Job “${label}” loaded.`;
+ if((d.pieces||[]).length)optimize(true)}
+document.getElementById('saveProj').onclick=()=>downloadBlob(`cutting-job-${(d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())})(new Date())}.json`,new Blob([JSON.stringify(projectData(),null,1)],{type:'application/json'}));
+document.getElementById('openProj').addEventListener('change',async ev=>{
+ const f=ev.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(d&&d.app==='board-cutting-optimizer'&&!confirmReplaceJob('Opening this job'))return;applyProject(d,f.name)}catch(e){alert(e.message)}finally{ev.target.value=''}});
+/* ---------- Recent jobs (kept in this browser; the downloaded file stays the real backup) ---------- */
+const RECENT_KEY='bco_recent_jobs',RECENT_MAX=10;
+function recentList(){try{const l=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');return Array.isArray(l)?l.filter(x=>x&&x.id&&x.data):[]}catch(e){return[]}}
+function recentWrite(l){try{localStorage.setItem(RECENT_KEY,JSON.stringify(l));return true}catch(e){return false}}
+function recentAdd(d){
+ const name=(d.jobName||'').trim()||'Untitled job',str=JSON.stringify(d.pieces)+JSON.stringify(d.stock)+d.kerf+d.grain;
+ let l=recentList().filter(x=>!(x.sig===str&&x.name===name));
+ l.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,saved:d.saved||new Date().toISOString(),rows:(d.pieces||[]).length,sig:str,data:d});
+ l=l.slice(0,RECENT_MAX);
+ while(l.length>1&&JSON.stringify(l).length>2e6)l.pop();
+ const ok=recentWrite(l);recentRender();return ok}
+function recentRender(){
+ const box=document.getElementById('recentJobs');if(!box)return;const l=recentList();
+ if(!l.length){box.innerHTML='<span class="muted">Nothing here yet. Tap Save job or Save in this browser.</span>';return}
+ box.innerHTML=l.map(x=>{const dt=new Date(x.saved),z=n=>String(n).padStart(2,'0'),when=isNaN(dt)?'':`${dt.getFullYear()}-${z(dt.getMonth()+1)}-${z(dt.getDate())} ${z(dt.getHours())}:${z(dt.getMinutes())}`;
+  return `<div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="secondary" data-ropen="${safe(x.id)}" style="flex:1;text-align:left;padding:8px 10px"><b>${safe(x.name)}</b><br><span class="muted">${when} · ${x.rows} list rows</span></button><button type="button" class="secondary" data-rdel="${safe(x.id)}" aria-label="Remove ${safe(x.name)}" style="width:auto;padding:8px 12px">&#10005;</button></div>`}).join('')}
+{const box=document.getElementById('recentJobs');if(box)box.addEventListener('click',ev=>{
+ const o=ev.target.closest('[data-ropen]'),d=ev.target.closest('[data-rdel]');
+ if(o){const e=recentList().find(x=>x.id===o.dataset.ropen);if(!e)return;if(!confirmReplaceJob('Opening this job'))return;try{applyProject(e.data,e.name)}catch(er){alert(er.message)}}
+ else if(d){recentWrite(recentList().filter(x=>x.id!==d.dataset.rdel));recentRender()}})}
+document.getElementById('saveProj').addEventListener('click',()=>{try{recentAdd(projectData())}catch(e){}});
+document.getElementById('saveRecent').onclick=()=>{try{const ok=recentAdd(projectData());toast(ok?'Saved in this browser. It will be listed under Recent jobs.':'This browser would not store it. Use Save job (download) or Copy job text instead.',6000)}catch(e){toast('Could not save: '+e.message,6000)}};
+recentRender();
+/* ---------- Saved setups (presets kept in this browser) ---------- */
+const PRESET_KEY='bco_presets';
+function presetList(){try{const l=JSON.parse(localStorage.getItem(PRESET_KEY)||'[]');return Array.isArray(l)?l.filter(x=>x&&x.name&&x.data):[]}catch(e){return []}}
+function presetWrite(l){try{localStorage.setItem(PRESET_KEY,JSON.stringify(l));return true}catch(e){return false}}
+function presetMsg(t){document.getElementById('presetMsg').textContent=t}
+function presetRefresh(selName){const sel=document.getElementById('presetSel'),l=presetList();
+ sel.innerHTML=l.length?l.map(x=>`<option>${safe(x.name)}</option>`).join(''):'<option value="">No saved setups yet</option>';
+ if(selName&&l.some(x=>x.name===selName))sel.value=selName;
+ ['presetLoad','presetDel'].forEach(id=>document.getElementById(id).disabled=!l.length)}
+function presetData(){const d=projectData();return {unit:d.unit,kerf:d.kerf,currency:d.currency,edgePrice:d.edgePrice,edgePerUnit:d.edgePerUnit,edgeWaste:d.edgeWaste,cutPrice:d.cutPrice,cutPerUnit:d.cutPerUnit,sheetPrices:d.sheetPrices,stock:d.stock}}
+document.getElementById('presetSave').onclick=()=>{
+ const st=readRows(stockBody,false);if(!st.length){presetMsg('Add at least one stock sheet before saving a setup.');return}
+ const cur=document.getElementById('presetSel').value;
+ let name=prompt('Name for this setup (for example “Melamine white 2750×1830”). Using an existing name replaces it.',cur||'');
+ if(name===null)return;name=name.trim().slice(0,60);if(!name){presetMsg('Setup not saved: a name is needed.');return}
+ const l=presetList(),i=l.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+ if(i>=0&&!confirm(`A setup called “${l[i].name}” already exists. Replace it?`))return;
+ const item={name:i>=0?l[i].name:name,data:presetData(),saved:new Date().toISOString()};
+ if(i>=0)l[i]=item;else l.push(item);
+ presetMsg(presetWrite(l)?`Saved setup “${item.name}”.`:'Could not save: this browser is blocking storage. Use Save job to keep your settings in a file.');
+ presetRefresh(item.name)};
+document.getElementById('presetLoad').onclick=()=>{
+ const name=document.getElementById('presetSel').value,it=presetList().find(x=>x.name===name);if(!it){presetMsg('Choose a saved setup first.');return}
+ const nSt=filledRows(stockBody).length;if(nSt&&!confirm(`Load setup “${it.name}”? It replaces your ${nSt} stock sheet row${nSt===1?'':'s'} and the costing prices now on the page. Your cutting list is not changed.`))return;
+ try{const d=it.data;
+  unit=d.unit==='in'?'in':'mm';document.getElementById('unitSel').value=unit;
+  kerfEl.dataset.mm=String(d.kerf??3);curEl.value=d.currency||'ZAR';
+  edgePriceEl.value=d.edgePrice??'';edgePerEl.value=d.edgePerUnit||'m';edgeWasteEl.value=d.edgeWaste??10;cutPriceEl.value=d.cutPrice??'';cutPerEl.value=d.cutPerUnit||'m';sheetPriceMap=d.sheetPrices||{};
+  loadStockRows(d.stock||[]);refreshUnits();refreshSheetPrices();inputsChanged();autosave();
+  presetMsg(`Loaded setup “${it.name}”. Your cutting list was not changed.${layoutState?' Press Optimise to update the layout.':''}`)
+ }catch(e){presetMsg('Could not load that setup: '+e.message)}};
+document.getElementById('presetDel').onclick=()=>{
+ const name=document.getElementById('presetSel').value;if(!name)return;
+ if(!confirm(`Delete the saved setup “${name}”?`))return;
+ presetWrite(presetList().filter(x=>x.name!==name));presetMsg(`Deleted “${name}”.`);presetRefresh()};
+presetRefresh();
+/* ---------- Job as text: for viewers where the file picker or downloads do not work ---------- */
+(function(){const box=document.getElementById('jobTextBox'),ta=document.getElementById('jobText'),help=document.getElementById('jobTextHelp'),go=document.getElementById('jobTextGo');
+ document.getElementById('jobTextClose').onclick=()=>{box.hidden=true;ta.value=''};
+ document.getElementById('copyJob').onclick=async()=>{
+  const text=JSON.stringify(projectData(),null,1);box.hidden=false;go.hidden=true;ta.value=text;ta.readOnly=true;ta.focus();ta.select();
+  let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(e2){}}
+  help.textContent=ok?'Job copied. Paste it into a note, WhatsApp or email to keep it, and use “Paste job text” later to load it back.':'Press and hold inside the box, choose Select all, then Copy. Paste it into a note, WhatsApp or email to keep it.';box.scrollIntoView({block:'nearest'})};
+ document.getElementById('pasteJob').onclick=()=>{box.hidden=false;go.hidden=false;ta.readOnly=false;ta.value='';help.textContent='Paste the job text you copied earlier into the box, then press “Load this job”. This replaces the current list.';ta.focus();box.scrollIntoView({block:'nearest'})};
+ go.onclick=()=>{const t=ta.value.trim();if(!t){help.textContent='Nothing to load yet: paste the job text first.';return}
+  try{const d=JSON.parse(t);if(d&&d.app==='board-cutting-optimizer'&&!confirmReplaceJob('Loading this job'))return;applyProject(d,'pasted text');box.hidden=true;ta.value=''}catch(e){help.textContent=e instanceof SyntaxError?'That text is not a complete job. Make sure you copied everything, from the first { to the last }.':e.message}}})();
+let autosavePaused=false,autoTimer=null;
+function autosave(){if(autosavePaused)return;clearTimeout(autoTimer);autoTimer=setTimeout(()=>{try{localStorage.setItem('bco_autosave',JSON.stringify(projectData()))}catch(e){}},800)}
+['input','change'].forEach(ev=>document.addEventListener(ev,autosave));
+
+loadStockRows([[2750,1800,4]]);loadPieceRows([]);
+(function offerRestore(){try{
+ const raw=localStorage.getItem('bco_autosave');if(!raw)return;const d=JSON.parse(raw);if(!d.pieces||!d.pieces.length)return;
+ try{localStorage.setItem('bco_autosave_prev',raw)}catch(e){}
+ const bar=document.getElementById('restoreBar');bar.hidden=false;document.getElementById('restoreWhen').textContent=(dt=>isNaN(dt)?'an earlier session':fmtDate(dt)+', '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0'))(new Date(d.saved));
+ document.getElementById('restoreYes').onclick=()=>{bar.hidden=true;autosavePaused=false;try{applyProject(d,'last session')}catch(e){alert(e.message)}};
+ document.getElementById('restoreNo').onclick=()=>{if(!confirm('Discard the unsaved work from '+document.getElementById('restoreWhen').textContent+'?\n\nIt will be replaced by whatever you work on from now on.'))return;bar.hidden=true;autosavePaused=false}}catch(e){}})();
+</script>
+<script>
+/* ---------- 0.8.0 layout B: menus, accordion cards, closed-card summaries (UI only) ---------- */
+(function(){
+ const $=id=>document.getElementById(id);
+ const sm=$('settingsMenu'),mb=$('menuBtn'),em=$('exportMenu'),eb=$('exportBtn');
+ const scrim=$('menuScrim'),qd=$('quoteDlg');
+ function syncScrim(){scrim.hidden=sm.hidden&&em.hidden&&qd.hidden}
+ function setOpen(menu,btn,open){menu.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');syncScrim()}
+ function setQuote(open){qd.hidden=!open;syncScrim()}
+ scrim.addEventListener('click',()=>{setOpen(sm,mb,false);setOpen(em,eb,false);setQuote(false)});
+ $('quoteBtn').addEventListener('click',()=>{if(!layoutState){toast('Press Optimise first, then create the quote.');return}setOpen(sm,mb,false);setQuote(true);qd.scrollTop=0});
+ $('quoteClose').onclick=$('quoteCancel').onclick=()=>setQuote(false);
+ $('quoteGo').onclick=()=>{if(exportQuote())setQuote(false)};
+ $('qAddExtra').onclick=()=>{addExtraRow().querySelector('.qd').focus()};
+ $('qExtras').addEventListener('click',e=>{const b=e.target.closest('.qx');if(!b)return;const r=b.closest('.qrow');if((r.querySelector('.qd').value||r.querySelector('.qa').value)&&!confirm('Remove this extra charge?'))return;r.remove();autosave()});
+ Object.values(BIZ_IDS).forEach(id=>$(id).addEventListener('input',bizSave));bizLoad();applyQuote(null);
+ mb.onclick=e=>{e.stopPropagation();setOpen(sm,mb,sm.hidden);setOpen(em,eb,false)};
+ eb.onclick=e=>{e.stopPropagation();setOpen(em,eb,em.hidden);setOpen(sm,mb,false)};
+ $('menuClose').onclick=()=>setOpen(sm,mb,false);
+ document.addEventListener('click',e=>{if(!e.target.closest('#settingsMenu,#exportMenu'))setOpen(sm,mb,false),setOpen(em,eb,false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){setOpen(sm,mb,false);setOpen(em,eb,false);setQuote(false)}});
+
+ /* Keep the Optimise / Export bar above the on-screen keyboard */
+ (function(){
+  const bar=document.getElementById('bottomBar'),vv=window.visualViewport;
+  if(!bar||!vv)return;
+  function lift(){
+   const hidden=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
+   bar.style.transform=hidden>80?`translateY(${-hidden}px)`:'';
+   bar.style.paddingBottom=hidden>80?'10px':'';
+  }
+  vv.addEventListener('resize',lift);vv.addEventListener('scroll',lift);window.addEventListener('orientationchange',lift);lift();
+ })();
+
+ /* Offline support */
+ try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(_){}
+
+ /* First-run welcome */
+ (function(){
+  const w=document.getElementById('welcome');let seen=false;
+  try{seen=localStorage.getItem('bco_welcome')==='1'}catch(_){}
+  const hide=()=>{w.hidden=true;try{localStorage.setItem('bco_welcome','1')}catch(_){}};
+  document.getElementById('welcomeClose').onclick=hide;
+  document.getElementById('welcomeExample').onclick=()=>{hide();document.getElementById('loadJali').click();const c=document.getElementById('card2');c.open=true;setTimeout(()=>c.scrollIntoView({behavior:'smooth'}),100)};
+  if(!seen)setTimeout(()=>{if(!document.getElementById('restoreBar')||document.getElementById('restoreBar').hidden)w.hidden=false},300);
+ })();
+
+ /* Bulk edging */
+ (function(){
+  const be=document.getElementById('bulkEdge'),bs=document.getElementById('bulkScope'),msg=document.getElementById('bulkMsg');
+  be.innerHTML=edgeOptions('1,0').replace(/ selected/,'');be.value='1,0';
+  let undo=null;
+  function showMsg(text,withUndo){msg.textContent=text+' ';if(withUndo){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Undo';b.style.padding='4px 10px';b.onclick=()=>{undo.forEach(u=>{u.sel.value=u.v;u.sel.dataset.auto=u.a});undo=null;inputsChanged();try{autosave()}catch(_){}msg.textContent='Edging restored.'};msg.appendChild(b)}}
+  document.getElementById('bulkApply').onclick=()=>{
+   const scope=bs.value,val=be.value,changed=[];
+   [...body.rows].filter(r=>!isBlank(r)).forEach(r=>{
+    const typ=r.querySelector('.typ').value,sel=r.querySelector('.edg');
+    if(scope==='panels'&&typ!=='panel')return;
+    if(scope==='none'&&sel.value!=='0,0')return;
+    if(sel.value===val)return;
+    changed.push({sel,v:sel.value,a:sel.dataset.auto||''});
+    sel.value=val;sel.dataset.auto='';
+   });
+   if(!changed.length){undo=null;showMsg('No pieces needed changing.',false);return}
+   undo=changed;inputsChanged();try{autosave()}catch(_){}
+   showMsg(`Edging set to “${be.options[be.selectedIndex].text}” on ${changed.length} piece${changed.length===1?'':'s'}.`,true);
+  };
+ })();
+
+ /* Enter / Go key: move to the next field, and on the last field open the next step */
+ (function(){
+  const jn=document.getElementById('jobName');
+  /* 'go' makes Android send a real Enter key to this page; the default/'next' makes the phone jump to the next field itself (including dropdowns) and ignore the setting */
+  jn.setAttribute('enterkeyhint','go');
+  const setHint=r=>{(r.matches&&r.matches('input')?[r]:[...(r.querySelectorAll?r.querySelectorAll('input'):[])]).forEach(i=>{if(i.type!=='checkbox'&&i.type!=='file')i.setAttribute('enterkeyhint','go')})};
+  setHint(document);
+  new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.nodeType===1)setHint(n)}))).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.tagName==='INPUT')setHint(t)});
+  /* Safety net for phones: if the phone's own "Next" key still lands on a dropdown while the tick-box is off, move on past it */
+  let lastPtr=0;['pointerdown','touchstart','mousedown'].forEach(ev=>document.addEventListener(ev,()=>{lastPtr=Date.now()},true));
+  document.addEventListener('focusin',e=>{const t=e.target;
+   if(t&&t.tagName==='SELECT'&&t.matches('.typ,.edg')&&!useSel()&&Date.now()-lastPtr>800&&window.matchMedia&&matchMedia('(pointer:coarse)').matches)setTimeout(()=>advance(t),0)});
+  function goCard(card,focusFirst){
+   if(!card)return;
+   card.open=true;
+   const f=focusFirst&&card.querySelector('.cbody input:not([type=file]):not([type=checkbox]):not([disabled]):not([type=button])');
+   setTimeout(()=>{card.scrollIntoView({behavior:'smooth',block:'start'});if(f)f.focus({preventScroll:true})},60);
+  }
+  jn.addEventListener('keydown',e=>{
+   if(e.key!=='Enter')return;
+   e.preventDefault();
+   goCard(document.getElementById('card1'),true);
+  });
+  const SEL='.cbody input:not([type=file]):not([type=checkbox]):not([disabled]):not([type=button]),.cbody select.typ,.cbody select.edg';
+  const useSel=()=>{const c=document.getElementById('enterSel');return !c||c.checked};
+  try{const c=document.getElementById('enterSel'),v=localStorage.getItem('bco_enterSel');if(c&&v!==null)c.checked=v==='1';c.addEventListener('change',()=>{try{localStorage.setItem('bco_enterSel',c.checked?'1':'0')}catch(_){}})}catch(_){}
+  let viaEnter=null;
+  function chain(card){return [...card.querySelectorAll(SEL)].filter(x=>x.offsetParent!==null&&(x.tagName==='INPUT'||useSel()))}
+  function advance(t){
+   const card=t.closest('details.card');if(!card)return;
+   const all=[...card.querySelectorAll(SEL)].filter(x=>x.offsetParent!==null),k=all.indexOf(t);
+   let nxt=null;for(let n=k+1;n<all.length;n++){if(all[n].tagName==='INPUT'||useSel()){nxt=all[n];break}}
+   viaEnter=null;
+   if(nxt){
+    nxt.focus();
+    if(nxt.tagName==='SELECT'){viaEnter=nxt;try{if(nxt.showPicker)nxt.showPicker()}catch(_){}}
+    else if(nxt.type!=='number'){try{nxt.select()}catch(_){}}
+   }else{t.blur();goCard(card.nextElementSibling&&card.nextElementSibling.matches('details.card')?card.nextElementSibling:null,true)}
+  }
+  document.addEventListener('keydown',e=>{
+   if(e.key!=='Enter'||e.isComposing)return;
+   const t=e.target;
+   if(!t||!t.closest('details.card'))return;
+   if(t.tagName==='INPUT'&&!['file','checkbox','button'].includes(t.type)){e.preventDefault();advance(t)}
+   else if(t.tagName==='SELECT'&&t.matches('.typ,.edg')&&useSel()){e.preventDefault();advance(t)}
+  });
+  /* after choosing a value from a dropdown that Enter landed on, carry on automatically */
+  document.addEventListener('change',e=>{const t=e.target;if(t===viaEnter){setTimeout(()=>advance(t),50)}},true);
+  document.addEventListener('focusout',e=>{if(e.target===viaEnter)setTimeout(()=>{if(document.activeElement!==viaEnter)viaEnter=null},400)});
+ })();
+ em.addEventListener('click',e=>{
+  const b=e.target.closest('button.mi');if(!b)return;
+  if(b.dataset.res){const t=$(b.dataset.res);if(!t){toast('Press Optimise first, then export.');}else t.click()}
+  setOpen(em,eb,false)});
+ $('openProj').addEventListener('change',()=>setOpen(em,eb,false));
+ /* only the card being worked in stays open */
+ const cards=[...document.querySelectorAll('details.card')];
+ cards.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)cards.forEach(o=>{if(o!==d)o.open=false})}));
+ /* one-line summaries on closed cards */
+ function summaries(){
+  const u=uLabel();let s1='No sheets yet';
+  try{const st=readRows(stockBody,false);if(st.length){const p=st.map(r=>(r[2]||0)+' × '+fmt(r[0])+' × '+fmt(r[1]));s1=(p.length>2?p.slice(0,2).join(', ')+' +'+(p.length-2)+' more':p.join(', '))+' '+u}}catch(e){}
+  s1+=' · kerf '+fmt(getMM(kerfEl))+' '+u;
+  let s2='No pieces yet';
+  try{const pr=readRows(body,true);if(pr.length){const n=pr.reduce((a,r)=>a+(r[2]||0),0);s2=pr.length+(pr.length===1?' size':' sizes')+' · '+n+(n===1?' piece':' pieces')}}catch(e){}
+  const price=Number(edgePriceEl.value)||0,sp=Object.values(sheetPriceMap).some(v=>Number(v)>0),bits=[];
+  if(price)bits.push('Edging '+curEl.value+' '+price+' per '+(edgePerEl.value==='ft'?'foot':'metre')+', '+(Number(edgeWasteEl.value)||0)+'% waste');
+  if(Number(cutPriceEl.value)>0)bits.push('Cutting '+curEl.value+' '+cutPriceEl.value+' per '+(cutPerEl.value==='ft'?'foot':'metre'));
+  if(sp)bits.push('sheet prices set');
+  $('sum1').textContent=s1;$('sum2').textContent=s2;$('sum3').textContent=bits.length?bits.join(' · '):'Optional · no prices entered'}
+ let pend=false;const sched=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;try{summaries()}catch(e){}})};
+ ['input','change','click'].forEach(ev=>document.addEventListener(ev,sched));
+ new MutationObserver(sched).observe(stockBody,{childList:true});new MutationObserver(sched).observe(body,{childList:true});
+ sched()})();
+</script>
+</body></html>
