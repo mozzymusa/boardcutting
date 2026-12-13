@@ -1555,6 +1555,22 @@ loadStockRows([[2750,1800,4]]);loadPieceRows([]);
  document.addEventListener('click',e=>{if(!e.target.closest('#settingsMenu,#exportMenu'))setOpen(sm,mb,false),setOpen(em,eb,false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){setOpen(sm,mb,false);setOpen(em,eb,false);setQuote(false)}});
 
+ /* Android Back closes an open pop-up instead of leaving the app */
+ if(window.CloseWatcher){
+  let watcher=null;
+  const sync=()=>{const open=!sm.hidden||!em.hidden||!qd.hidden;
+   if(open&&!watcher){watcher=new CloseWatcher();watcher.onclose=()=>{watcher=null;setOpen(sm,mb,false);setOpen(em,eb,false);setQuote(false)}}
+   else if(!open&&watcher){watcher.destroy();watcher=null}};
+  const mo=new MutationObserver(sync);[sm,em,qd].forEach(el=>mo.observe(el,{attributes:true,attributeFilter:['hidden']}));
+ }
+ /* In the installed app, "press Back again to exit". The guard entry is added on a tap, as Chrome requires. */
+ if(matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app://')){
+  const guarded=()=>!!(history.state&&history.state.bcoGuard);
+  const arm=()=>{if(!guarded())history.pushState({bcoGuard:1},'')};
+  document.addEventListener('click',arm,true);document.addEventListener('keydown',e=>{if(e.key!=='Escape')arm()},true);
+  window.addEventListener('popstate',()=>{if(!guarded())toast('Press back again to exit',2500)});
+ }
+
  /* Keep the Optimise / Export bar above the on-screen keyboard */
  (function(){
   const bar=document.getElementById('bottomBar'),vv=window.visualViewport;
