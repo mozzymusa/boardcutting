@@ -417,11 +417,19 @@ function edgeMarks(x,y,w,h,p,T=false){
  else{if(lg>=1)out+=vt(x+o);if(lg>=2)out+=vt(x+w-o);if(sh>=1)out+=hz(y+o);if(sh>=2)out+=hz(y+h-o)}
  return out}
 /* D / DF badge so doors and drawer faces stand out on the diagram */
-function typeBadge(x,y,w,h,p){
+function typeBadge(x,y,w,h,p,dimmed){
  if(p.type==='panel')return '';
  const t=TYPES[p.type],lab=t.tag,bs=Math.min(15,Math.min(w,h)*0.42),bw=lab.length*bs*0.66+5,bh=bs+3;
  if(bs<6||bw>w-6||bh>h-6)return '';
- return `<g pointer-events="none"><rect x="${x+4}" y="${y+4}" width="${bw}" height="${bh}" rx="2.5" fill="${t.stroke}"/><text x="${x+4+bw/2}" y="${y+4+bh/2}" font-size="${bs}" font-weight="bold" fill="#fff" text-anchor="middle" dominant-baseline="central">${lab}</text></g>`}
+ /* when sizes are written along the top and left edges, sit the tag inside them; hide it if it would then cover the ID */
+ const o=dimmed?Math.round(4+12.5*labelScale):4;
+ if(dimmed){const vert=h>w*1.5,len=p.id.length*8.1*labelScale,hw=(vert?16*labelScale:len)/2,hh=(vert?len:16*labelScale)/2;
+  if(o+bw>w-3||o+bh>h-3||(o+bw>w/2-hw&&o+bh>h/2-hh))return ''}
+ else{const S=labelScale,vert=h>w*1.5,avail=(vert?h:w)-6,cross=(vert?w:h)-4,dims=`${fmt(p.l)}×${fmt(p.w)}`,fs=Math.min(15*S,avail/(p.id.length*0.62),cross/1.25);
+  const two=cross>=fs*2.5&&avail>=dims.length*0.48*fs,n=p.id.length+dims.length+1,f1=Math.min(13*S,avail/(n*0.6),cross/1.2);
+  const len=labelMode==='ids'?p.id.length*0.62*fs:two?Math.max(p.id.length*0.62,dims.length*0.48)*fs:n*0.6*f1,thick=labelMode==='ids'?fs*1.2:two?fs*2.2:f1*1.2;
+  if(o+bw>w/2-(vert?thick:len)/2&&o+bh>h/2-(vert?len:thick)/2)return ''}
+ return `<g class="typetag" pointer-events="none"><rect x="${x+o}" y="${y+o}" width="${bw}" height="${bh}" rx="2.5" fill="${t.stroke}"/><text x="${x+o+bw/2}" y="${y+o+bh/2}" font-size="${bs}" font-weight="bold" fill="#fff" text-anchor="middle" dominant-baseline="central">${lab}</text></g>`}
 /* ID + size text inside a piece. Turns sideways in tall narrow pieces. */
 /* What is printed on each panel: labelMode 'both' (ID + sizes) | 'ids' | 'sizes'; labelScale makes the text smaller/larger
    (it only ever uses space that is really free, so a bigger setting cannot make text overflow a panel). */
@@ -684,7 +692,7 @@ function renderLayout(message='',isError=false){
   out+=`<div class="board"><h3>Stock sheet ${b.n} · ${fmt(b.L)} × ${fmt(b.W)} ${uLabel()} · ${b.placed.length} pieces${layoutState.grain==='length'?' · grain ↔':''}</h3><p class="small sheetstats" style="margin:0 0 6px">Utilisation <b>${st.util.toFixed(1)}%</b> · Largest offcut <b>${offcutTxt(st.off)}</b></p><div class="zoomwrap"><svg class="canvas" style="width:${drawZoom*100}%;max-width:none" viewBox="0 0 ${dw+MR} ${dh+MB}" role="img" aria-label="Cutting layout for sheet ${b.n}"><rect x="0" y="0" width="${dw}" height="${dh}" fill="#fbfcfd" stroke="#263746"/>`;
   for(const p of b.placed){
    const t=TYPES[p.type];let x=p.x/b.L*svgW,y=p.y/b.L*svgW,w=p.pw/b.L*svgW,h=p.ph/b.L*svgW;if(T)[x,y,w,h]=[y,x,h,w];
-   out+=`<g class="piece ${p.id===selectedPieceId?'selected':''}" data-piece="${safe(p.id)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${t.fill}" stroke="${t.stroke}" stroke-width="1.4"/>${layoutState.grain==='length'?`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#grainPat)" pointer-events="none"/>`:''}${edgeMarks(x,y,w,h,p,T)}${pieceText(x,y,w,h,p,T)}${typeBadge(x,y,w,h,p)}</g>`}
+   out+=`<g class="piece ${p.id===selectedPieceId?'selected':''}" data-piece="${safe(p.id)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${t.fill}" stroke="${t.stroke}" stroke-width="1.4"/>${layoutState.grain==='length'?`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#grainPat)" pointer-events="none"/>`:''}${edgeMarks(x,y,w,h,p,T)}${(tx=>tx+typeBadge(x,y,w,h,p,tx.includes('opacity=".85"')))(pieceText(x,y,w,h,p,T))}</g>`}
   out+=`${cutLinesSVG(b,buildCutPlan(b,layoutState.K),svgW,T)}${offcutLabelSVG(st.off,b,svgW,T)}${dimLinesSVG(dw,dh,T?b.W:b.L,T?b.L:b.W)}</svg></div>${sm.length?`<p class="small smallkey" style="margin:6px 0 0"><b>Small pieces (not labelled on the drawing):</b> ${safe(smallKeyText(sm,T))}. Position is the top-left corner from the sheet's top-left.</p>`:''}${cutListHTML(buildCutPlan(b,layoutState.K),b)}</div>`}
  if(unusedSheets.length)out+=`<div class="board noprint" style="grid-column:1/-1"><p class="small" style="margin:0"><b>Not used (empty):</b> ${unusedSheets.map(x=>`Sheet ${x.n} (${fmt(x.L)} × ${fmt(x.W)} ${uLabel()})`).join(', ')}. A piece can be moved onto one of these in the manual adjustment panel below.</p></div>`;
  out+='</div></div>';
@@ -1285,7 +1293,7 @@ function pdfPiece(pg,x,y,w,h,p){
   else{pg.text(cx+offId,cy,p.id,{size:fs,bold:true,align:'center',rot:true,color:t.text});if(show)pg.text(cx+offDim,cy,dims,{size:dfs,align:'center',rot:true,color:t.text})}}
  if(p.type!=='panel'){
   const tag=t.tag,bs=Math.min(8,Math.min(w,h)*0.4),bw=tw(tag,bs,true)+5,bh=bs+3;
-  if(bs>=4.5&&bw<w-4&&bh<h-4){pg.rect(x+2,y+2,bw,bh,{fill:t.stroke});pg.text(x+2+bw/2,y+2+bh/2+bs*0.35,tag,{size:bs,bold:true,align:'center',color:'#ffffff'})}}}
+  if(bs>=4.5&&bw<w-4&&bh<h-4&&!(oneLine&&((vert?h:w)-tw(`${p.id}  ${fmt(p.l)}×${fmt(p.w)}`,Math.min(9,avail/tw(`${p.id}  ${fmt(p.l)}×${fmt(p.w)}`,1,true),cross/1.25),true))/2<(vert?bh:bw)+2)){pg.rect(x+2,y+2,bw,bh,{fill:t.stroke});pg.text(x+2+bw/2,y+2+bh/2+bs*0.35,tag,{size:bs,bold:true,align:'center',color:'#ffffff'})}}}
 /* ---------- Quote / invoice ---------- */
 const BIZ_KEY='bco_business',BIZ_IDS={name:'bName',address:'bAddress',phone:'bPhone',email:'bEmail',vat:'bVat',bank:'bBank'};
 function bizData(){const o={};for(const k in BIZ_IDS){const el=document.getElementById(BIZ_IDS[k]);o[k]=el?el.value.trim():''}return o}
