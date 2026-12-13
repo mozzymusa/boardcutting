@@ -156,6 +156,7 @@ th{background:#f3f6f8}
 .floatnav{top:62px!important}
 @media screen{body{padding-bottom:100px}}
 @media print{.bar,.iconbtn,.menu,#menuScrim,#quoteDlg{display:none!important}}
+.costgroup{border:1px solid #d5dde6;border-radius:10px;padding:12px;margin:0 0 12px}.costgroup h3{margin:0;font-size:16px}.costgroup>p{margin:2px 0 10px;font-size:13px;color:#5b6b79}.costhelp summary{cursor:pointer;color:#136a53;font-weight:700;padding:8px 0}
 </style></head><body>
 <button class="iconbtn noprint" id="menuBtn" type="button" aria-label="Settings menu" aria-expanded="false" aria-controls="settingsMenu" title="Settings">&#8942;</button>
 <div class="topbar"><div><h1>Board Cutting Optimizer</h1><p class="sub">Plan your sheet cutting in three steps: stock sheets, cutting list, costing</p><p class="sub" id="grainNote" aria-live="polite"></p></div></div>
@@ -196,15 +197,18 @@ th{background:#f3f6f8}
 <p id="inputStatus" class="small muted" aria-live="polite"></p></div></details>
 
 <details class="card" id="card3"><summary><span class="num">3</span><span class="ct"><b>Costing</b><span class="sum" id="sum3"></span></span></summary><div class="cbody">
-<p class="hint">Step 3 (optional): enter prices to see costs below the layouts.</p>
-<div class="grid">
+<p class="hint">Step 3 (optional): enter prices to see costs below the layouts. Fill in only what you charge for.</p>
+<div class="costgroup"><h3>Edging</h3><p>Edge strip put on the sides of pieces.</p><div class="grid">
 <div class="field"><label for="edgePrice">Edging price</label><input id="edgePrice" type="number" min="0" step="any" placeholder="0.00"></div>
-<div class="field"><label for="edgePerUnit">Edging price is per</label><select id="edgePerUnit"><option value="m">metre</option><option value="ft">foot</option></select></div>
-<div class="field"><label for="edgeWaste">Edging waste allowance (%)</label><input id="edgeWaste" type="number" min="0" step="any" value="10"></div>
-<div class="field"><label for="cutPrice">Cutting charge (optional)</label><input id="cutPrice" type="number" min="0" step="any" placeholder="0.00"></div>
-<div class="field"><label for="cutPerUnit">Cutting charge is per</label><select id="cutPerUnit"><option value="m">metre of cut</option><option value="ft">foot of cut</option></select></div></div>
-<h3 class="sub3">Price per stock sheet (optional)</h3><div class="grid" id="sheetPrices"></div>
-<p class="notice">Edging length is worked out from each piece’s edging setting (Long = Length side, Short = Width side) plus the waste allowance. The cutting charge is worked out from the total length of all saw cuts on the sheets used (every cut in the numbered cutting sequence, measured across the part being cut). Costs appear below the cutting layouts and in the exports.</p></div></details>
+<div class="field"><label for="edgePerUnit">Charged per</label><select id="edgePerUnit"><option value="m">metre</option><option value="ft">foot</option></select></div>
+<div class="field"><label for="edgeWaste">Waste allowance (%)</label><input id="edgeWaste" type="number" min="0" step="any" value="10"></div>
+</div></div>
+<div class="costgroup"><h3>Cutting service</h3><p>What you charge for sawing. Leave blank if you don’t charge for it.</p><div class="grid">
+<div class="field"><label for="cutPrice">Cutting charge</label><input id="cutPrice" type="number" min="0" step="any" placeholder="0.00"></div>
+<div class="field"><label for="cutPerUnit">Charged per</label><select id="cutPerUnit"><option value="m">metre of cut</option><option value="ft">foot of cut</option></select></div>
+</div></div>
+<div class="costgroup"><h3>Board material</h3><p>The price of the board itself, per sheet. This is not the cutting charge.</p><div class="grid" id="sheetPrices"></div></div>
+<details class="costhelp"><summary>How is this calculated?</summary><p class="notice">Edging length is worked out from each piece’s edging setting (Long = Length side, Short = Width side) plus the waste allowance. The cutting charge is worked out from the total length of all saw cuts on the sheets used (every cut in the numbered cutting sequence, measured across the part being cut). Costs appear below the cutting layouts and in the exports.</p></details></div></details>
 
 <div id="quoteDlg" class="menu noprint" role="dialog" aria-label="Quote or invoice" hidden>
 <div class="menuhead"><b>Quote / invoice</b><button type="button" class="secondary" id="quoteClose" aria-label="Close">&#10005;</button></div>
