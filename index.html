@@ -88,20 +88,10 @@ th{background:#f3f6f8}
  #pieceTable th:nth-child(2){width:18%}#pieceTable th:nth-child(3){width:16%}#pieceTable th:nth-child(4){width:16%}#pieceTable th:nth-child(5){width:11%}#pieceTable th:nth-child(6){width:22%}#pieceTable th:nth-child(7){width:17%}
  #stockTable th:nth-child(2){width:32%}#stockTable th:nth-child(3){width:32%}#stockTable th:nth-child(4){width:16%}#stockTable th:nth-child(5){width:20%}
  .itable input,.itable select{font-size:12.5px;padding:7px 2px}
- /* cutting list on phones: Type and Edging on one line, sizes below, so words are not cut off */
- #pieceTable,#pieceTable thead,#pieceTable tbody{display:block}
- #pieceTable tr{display:flex;flex-wrap:wrap;align-items:center;border-bottom:2px solid #d5dde6}
- #pieceTable th,#pieceTable td{display:block;box-sizing:border-box;border:0}
- #pieceTable tr>:nth-child(1){display:none}
- #pieceTable thead tr>:nth-child(7){display:none}
- #pieceTable thead tr>:nth-child(5){width:42%}
- #pieceTable tr>:nth-child(2),#pieceTable tr>:nth-child(6){width:50%}
- #pieceTable tr>:nth-child(6){order:1}
- #pieceTable tr>:nth-child(3),#pieceTable tr>:nth-child(4),#pieceTable tr>:nth-child(5),#pieceTable tr>:nth-child(7){order:2}
- #pieceTable tr>:nth-child(3),#pieceTable tr>:nth-child(4){width:29%}
- #pieceTable tr>:nth-child(5){width:18%}
- #pieceTable tr>:nth-child(7){width:24%}
- #pieceTable input,#pieceTable select{width:100%;box-sizing:border-box}
+ /* cutting list on phones: one line per piece, with room for the words in Type and Edging */
+ #pieceTable th:nth-child(2){width:19%}#pieceTable th:nth-child(3){width:15%}#pieceTable th:nth-child(4){width:15%}#pieceTable th:nth-child(5){width:10%}#pieceTable th:nth-child(6){width:24%}
+ #pieceTable th,#pieceTable td{padding-left:1px;padding-right:1px}
+ #pieceTable select{-webkit-appearance:none;appearance:none;width:100%;font-size:12px;padding-left:3px;padding-right:9px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='5'%3E%3Cpath d='M0 0h7L3.5 5z' fill='%23243746'/%3E%3C/svg%3E") no-repeat right 2px center}
 }
 @media print{
  .toast{display:none!important}
@@ -330,8 +320,8 @@ document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classLi
 /* ---------- Editable tables: auto-cascading blank rows, insert, remove ---------- */
 const actCell='<td class="act"><button type="button" class="rowbtn ins" title="Insert blank row below" aria-label="Insert blank row below">＋</button><button type="button" class="danger rowbtn remove" title="Remove row" aria-label="Remove row">✕</button></td>';
 const dimInput=(cls,mm)=>`<input type="number" min="0" step="any" inputmode="decimal" class="dim ${cls}" value="${mm===''?'':fmt(mm)}" data-mm="${mm}">`;
-const typeOptions=sel=>Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${k===sel?'selected':''}>${t.name}</option>`).join('');
-const edgeOptions=sel=>EDGES.map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
+const typeOptions=sel=>Object.entries(TYPES).map(([k,t])=>`<option value="${k}" ${k===sel?'selected':''}>${k==='drawer'?'Drawer':t.name}</option>`).join('');
+const edgeOptions=sel=>EDGES.map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n.includes('+')?n.replace(' Long','L').replace(' Short','S'):n}</option>`).join('');
 function addPieceRow({l='',w='',q='',t='panel',e='0,0',before=null}={}){
  const tr=document.createElement('tr');
  tr.innerHTML=`<td class="n"></td><td><select class="typ" aria-label="Component type">${typeOptions(t)}</select></td><td>${dimInput('len',l)}</td><td>${dimInput('wid',w)}</td><td><input type="number" min="1" step="1" inputmode="numeric" class="qty" value="${q}" placeholder="1" aria-label="Quantity"></td><td><select class="edg" aria-label="Edging">${edgeOptions(e)}</select></td>${actCell}`;
